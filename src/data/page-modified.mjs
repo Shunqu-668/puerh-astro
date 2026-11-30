@@ -1,9 +1,10 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/blog/chay-optom-bez-minimalnogo-zakaza/": "2026-11-30",
   "/blog/chay-dlya-magazina-predel-zakupochnoy-tseny/": "2026-11-29",
   "/blog/stoimost-partii-puera/": "2026-11-29",
-  "/blog/": "2026-11-29",
+  "/blog/": "2026-11-30",
   "/blog/priemka-kitayskogo-chaya-upakovka-povrezhdeniya/": "2026-11-28",
   "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-11-28",
   "/blog/belyy-chay-optom-god-syrya-data-pressovki/": "2026-11-27",
@@ -13,7 +14,7 @@ export const pageModifiedAt = {
   "/blog/rashod-listovogo-chaya-za-smenu/": "2026-11-26",
   "/blog/chay-pod-svoey-markoy-etiketka-ili-pechat/": "2026-11-22",
   "/blog/pervyy-shu-puer-dlya-chaynogo-magazina/": "2026-11-21",
-  "/blog/kak-vybrat-obraztsy-kitayskogo-chaya/": "2026-11-27",
+  "/blog/kak-vybrat-obraztsy-kitayskogo-chaya/": "2026-11-30",
   "/blog/kitayskiy-chay-dlya-magazina/": "2026-11-19",
   "/privacy/": "2026-11-19",
   "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-11-19",
@@ -82,7 +83,6 @@ export const pageModifiedAt = {
   "/blog/rassypnoy-puer-zayavka-postavshchiku/": "2026-11-16",
   "/blog/proverka-pressovki-puera-na-obrazce/": "2026-11-16",
   "/blog/proizvodstvo-puera-ot-lista-do-blina/": "2026-11-16",
-  "/blog/": "2026-11-27",
   "/catalog/product/2005-raw-puerh-cake-laochendecha/": "2026-11-16",
   "/catalog/product/2012-ripe-puerh-cake-bandaogongcha/": "2026-11-16",
   "/catalog/product/2017-raw-puerh-tuocha-bulanglongzhu/": "2026-11-16",
