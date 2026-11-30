@@ -9,6 +9,7 @@ import { productAlt } from '../lib/product-alt';
 import selection from "../data/home-selection.json";
 import { catalogSpecs } from "../data/catalog-specs";
 import "../styles/home.css";
+import commercialTeas from '../data/commercial-teas.json';
 const featured = selection.items.map(item => {
   const product = products.find(p => p.slug === item.slug);
   if (!product) throw new Error(`Unknown homepage product: ${item.slug}`);
@@ -40,6 +41,14 @@ const featured = selection.items.map(item => {
       </div>
     </div>
 
+    <section class="tea-sourcing shell" aria-labelledby="leaf-tea-heading">
+      <h2 id="leaf-tea-heading">Какой чай нужен вашему магазину?</h2>
+      <p>Выберите направление подбора. Обсудим знакомый сорт или предложим варианты для платной пробы; цену и доступную партию уточним под ваш запрос.</p>
+      <nav aria-label="Листовой китайский чай оптом">
+        {commercialTeas.map(tea => <a href={`/catalog/${tea.slug}/`}>{tea.name} оптом <span aria-hidden="true">→</span></a>)}
+        <a href="/catalog/other-tea/">Белый, жасминовый и другой чай <span aria-hidden="true">→</span></a>
+      </nav>
+    </section>
     <section id="tea-selection" class="tea-selection">
       <div class="shell">
         <div class="tea-section-heading">

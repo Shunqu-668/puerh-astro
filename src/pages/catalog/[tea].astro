@@ -1,0 +1,61 @@
+---
+import InformationPage from '../../components/InformationPage.astro';
+import CTAButton from '../../components/CTAButton.astro';
+import teas from '../../data/commercial-teas.json';
+
+export function getStaticPaths() {
+  return teas.map(tea => ({ params: { tea: tea.slug }, props: { tea } }));
+}
+const { tea } = Astro.props;
+const path = `/catalog/${tea.slug}/`;
+const inquiryHref = `/contact/?topic=${tea.topic}#inquiry-form`;
+---
+<InformationPage title={tea.title} description={tea.description} path={path}
+  image="/images/images/about-selection.webp" eyebrow="ПОДБОР В КИТАЕ"
+  actionTitle="Начать подбор чая" actionText={tea.action} actionHref={inquiryHref}
+  sampleHref={inquiryHref} sampleLabel={tea.sampleAction}>
+  <div slot="hero-action" class="commercial-hero-action"><CTAButton href={inquiryHref}>{tea.action}</CTAButton></div>
+  <section class="commercial-intro">
+    <p>{tea.lead}</p>
+    <p>Для готового чая нет фиксированного минимального заказа. Образцы платные. Доступность конкретного чая, цену и условия передачи партии подтвердим в предложении.</p>
+  </section>
+  <section class="info-section commercial-copy">
+    <h2>{tea.selectionHeading}</h2>
+    <p>{tea.selection}</p>
+  </section>
+  <section class="info-section commercial-copy">
+    <h2>{tea.detailsHeading}</h2>
+    <dl class="commercial-details">
+      {tea.details.map(detail => <div><dt>{detail.label}</dt><dd>{detail.text}</dd></div>)}
+    </dl>
+  </section>
+  <section class="info-section commercial-copy">
+    <h2>{tea.offerHeading}</h2>
+    <p>{tea.offer}</p>
+    <p>Заказ комплектуем в Китае. Для расчёта до города получения назовите город; маршрут, расходы и срок согласуем отдельно. Если используете своего экспедитора, уточним место передачи ему груза.</p>
+    <p><a class="info-link" href={inquiryHref}>{tea.sampleAction} →</a></p>
+    <div class="commercial-example">
+      <h3>Можно написать так</h3>
+      <blockquote>{tea.example}</blockquote>
+      <p>Фотографии упаковки можно прислать <a class="info-link" href="https://vk.ru/im/convo/-242419151" target="_blank" rel="noopener noreferrer">в сообщения PUERH DIRECT в VK</a>.</p>
+    </div>
+  </section>
+  <section class="info-section commercial-copy">
+    <h2>Если нужна своя упаковка</h2>
+    <p>После выбора чая можно обсудить <a class="info-link" href="/private-label/">фасовку и оформление под вашей маркой</a>. Для печати и упаковки отдельно проверим тираж и стоимость. Несколько видов чая можно включить в <a class="info-link" href="/catalog/other-tea/">запрос на сборную закупку</a>.</p>
+  </section>
+  <nav class="info-section commercial-reading" aria-label="Перед закупкой">
+    {tea.related.map(link => <a class="info-link" href={link.href}>{link.label} →</a>)}
+  </nav>
+</InformationPage>
+<style>
+  .commercial-hero-action { margin-top: 20px; }
+  .commercial-intro, .commercial-copy { max-width: 74ch; }
+  .commercial-details > div { padding: 20px 0; border-bottom: 1px solid #34373c; }
+  .commercial-details dt { color: #f3f2ef; font-weight: 600; margin-bottom: 8px; }
+  .commercial-details dd, .commercial-example blockquote { color: #afb4bd; font-size: .95rem; line-height: 1.75; }
+  .commercial-example { margin-top: 28px; padding-top: 24px; border-top: 1px solid #34373c; }
+  .commercial-example p { margin-top: 16px; }
+  .commercial-reading { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .commercial-reading a { min-height: 44px; }
+</style>

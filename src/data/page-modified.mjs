@@ -1,6 +1,9 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/catalog/red-tea/": "2026-11-30",
+  "/catalog/oolong-tea/": "2026-11-30",
+  "/catalog/green-tea/": "2026-11-30",
   "/blog/chay-optom-bez-minimalnogo-zakaza/": "2026-11-30",
   "/blog/chay-dlya-magazina-predel-zakupochnoy-tseny/": "2026-11-29",
   "/blog/stoimost-partii-puera/": "2026-11-29",
@@ -17,7 +20,6 @@ export const pageModifiedAt = {
   "/blog/kak-vybrat-obraztsy-kitayskogo-chaya/": "2026-11-30",
   "/blog/kitayskiy-chay-dlya-magazina/": "2026-11-19",
   "/privacy/": "2026-11-19",
-  "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-11-19",
   "/blog/chay-na-razves-ili-v-pachkah/": "2026-11-18",
   "/blog/probnyy-zakaz-chernogo-i-zelenogo-chaya/": "2026-11-25",
   "/about/": "2026-11-16",
@@ -71,14 +73,13 @@ export const pageModifiedAt = {
   "/blog/ot-obraztsa-k-partii-puera/": "2026-11-16",
   "/blog/kak-vybrat-postavshika-puera-v-kitae/": "2026-11-16",
   "/blog/zakaz-puera-neskolko-pozitsiy/": "2026-11-24",
-  "/blog/stoimost-partii-puera/": "2026-11-19",
   "/contact/": "2026-11-19",
   "/faq/": "2026-11-16",
-  "/private-label/": "2026-11-16",
-  "/catalog/other-tea/": "2026-11-16",
+  "/private-label/": "2026-11-30",
+  "/catalog/other-tea/": "2026-11-30",
   "/blog/rezerv-puera-dlya-neskolkih-postavok/": "2026-11-16",
   "/blog/povtornaya-zakupka-shu-puera/": "2026-11-23",
-  "/": "2026-11-16",
+  "/": "2026-11-30",
   "/catalog/loose-puerh/": "2026-11-16",
   "/blog/rassypnoy-puer-zayavka-postavshchiku/": "2026-11-16",
   "/blog/proverka-pressovki-puera-na-obrazce/": "2026-11-16",
@@ -92,5 +93,5 @@ export const pageModifiedAt = {
   "/catalog/": "2026-11-16",
   "/catalog/raw-puerh/": "2026-11-16",
   "/catalog/ripe-puerh/": "2026-11-16",
-  "/sample/": "2026-11-19"
+  "/sample/": "2026-11-19",
 };

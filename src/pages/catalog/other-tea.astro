@@ -2,12 +2,13 @@
 import InformationPage from '../../components/InformationPage.astro';
 import Picture from '../../components/Picture.astro';
 import CTAButton from '../../components/CTAButton.astro';
+import commercialTeas from '../../data/commercial-teas.json';
 
 const inquiryHref = '/contact/?topic=other-tea#inquiry-form';
 ---
 <InformationPage
   title="Листовой чай оптом для магазинов и чайных"
-  description="Подбираем в Китае улун, зелёный, красный, белый и жасминовый чай. Напишите, какой чай нужен и сколько вы хотите взять на пробу или в первую партию."
+  description="Подбираем в Китае улун, зелёный, красный, белый и жасминовый чай. Начните с названия или фото упаковки. Обсудим цену партии и условия платных образцов."
   path="/catalog/other-tea/" image="/images/images/about-selection.webp" imagePosition="center 54%" eyebrow="ЛИСТОВОЙ ЧАЙ"
   actionTitle="Какой чай вам посчитать?" actionText="Запросить цену партии"
   actionHref={inquiryHref} sampleHref={inquiryHref} sampleLabel="Уточнить условия образца"
@@ -16,11 +17,20 @@ const inquiryHref = '/contact/?topic=other-tea#inquiry-form';
   <section class="info-split">
     <div>
       <h2>Как заказать весовой чай оптом</h2>
-      <p>Можно начать с одного улуна для чайной или собрать несколько сортов для продажи на развес. Если уже знаете чай, напишите название. Для расчёта укажите вес в килограммах. Нужны готовые пачки? Напишите вес пачки и сколько штук хотите взять.</p>
+      <p>Можно начать с одного улуна для чайной или собрать несколько сортов для продажи на развес. Для первого обращения достаточно названия чая или фото упаковки. Если объём уже известен, добавьте вес в килограммах или количество пачек; недостающие данные уточним в переписке.</p>
       <p>Для готового чая нет фиксированного минимального заказа. Проверим, сколько выбранного чая доступно, и рассчитаем цену на ваш объём в согласованной валюте. До отправки назовём вес и стоимость платного образца, отдельно посчитаем пересылку.</p>
 
     </div>
     <div class="tea-photo-crop"><Picture src="/images/images/4.webp" alt="Сухой чай крупным планом: золотистые почки и тёмные скрученные листья" class="w-full" loading="lazy" /></div>
+  </section>
+
+  <section class="info-section leaf-directions" aria-labelledby="leaf-directions-title">
+    <h2 id="leaf-directions-title">Выберите чай для подбора</h2>
+    <nav aria-label="Направления подбора листового чая">
+      {commercialTeas.map(tea => <a class="info-link" href={`/catalog/${tea.slug}/`}>{tea.name} оптом →</a>)}
+    </nav>
+    <p>Также можно запросить белый или жасминовый чай по названию, фото или задаче магазина. Для сборной закупки пришлите один список: уточним возможность подбора каждой позиции и стоимость образцов. Это страницы подбора под запрос; наличие конкретных сортов подтвердим до заказа.</p>
+    <p><a class="info-link" href="/contact/?topic=mixed-order#inquiry-form">Проверить список для сборной закупки →</a></p>
   </section>
 
   <section class="info-section">
@@ -62,4 +72,6 @@ const inquiryHref = '/contact/?topic=other-tea#inquiry-form';
   .tea-photo-crop { aspect-ratio: 2.1; overflow: hidden; border-radius: 5px; }
   .tea-photo-crop :global(img) { height: 100%; max-height: none; object-fit: cover; object-position: top; }
   .info-section > p { max-width: 74ch; }
+  .leaf-directions nav { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 16px; }
+  .leaf-directions nav a { display: inline-flex; align-items: center; min-height: 44px; }
 </style>

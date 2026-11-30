@@ -58,7 +58,8 @@ for (const file of pages) {
   }
 }
 const blogCount = fs.readdirSync(path.join(root, 'src/content/blog')).filter(name => name.endsWith('.md')).length;
-assert.equal(pages.length, 58 + blogCount, 'Expected core routes including loose-tea supply plus published articles');
+const commercialTeas = JSON.parse(fs.readFileSync(path.join(root, 'src/data/commercial-teas.json'), 'utf8'));
+assert.equal(pages.length, 58 + commercialTeas.length + blogCount, 'Expected core routes, commercial tea pages and published articles');
 assert.deepEqual([...new Set(failures)], [], 'Static site regressions');
 const specs = JSON.parse(fs.readFileSync(path.join(root, 'src/data/catalog-specs.json'), 'utf8'));
 const sourceSpecs = JSON.parse(fs.readFileSync(path.join(root, '../research/upstream-20260910/spec-candidates.json'), 'utf8'));
@@ -418,7 +419,7 @@ try {
   assert.equal(await page.locator('[name="product_sku"]').inputValue(), '');
   checks.push('removable verified product context, invalid query ignored and client navigation reset');
   await page.goto('https://puerhdirect.ru/private-label/');
-  await page.getByRole('link', { name: 'Рассчитать чай и упаковку', exact: true }).click();
+  await page.locator('.private-hero-action').getByRole('link', { name: 'Рассчитать чай и упаковку', exact: true }).click();
   await page.locator('#selected-product:not(.hidden)').waitFor();
   assert.equal(await page.locator('[name="inquiry_topic"]').inputValue(), 'Чай под своим брендом');
   assert.equal(await page.locator('[name="product_sku"]').inputValue(), '');
@@ -692,6 +693,28 @@ try {
     await page.waitForURL('**/catalog/other-tea/');
   }
   checks.push('Chinese tea wholesale entry preserves leaf, reorder and marketplace inquiry topics');
+
+  // A buyer without a catalogue SKU must keep the selected tea category after navigation.
+  for (const tea of commercialTeas) {
+    await page.goto('https://puerhdirect.ru/');
+    await page.getByRole('link', { name: tea.name + ' оптом', exact: true }).click();
+    await page.waitForURL('**/catalog/' + tea.slug + '/');
+    await page.getByRole('link', { name: tea.action, exact: true }).first().click();
+    await page.waitForURL('**/contact/?topic=' + tea.topic + '#inquiry-form');
+    await page.locator('#selected-product:not(.hidden)').waitFor();
+    const topic = await page.locator('[name="inquiry_topic"]').inputValue();
+    const expectedTopic = {
+      'green-tea': 'Зелёный чай: подбор, оптовая цена и образцы',
+      'oolong-tea': 'Улун: подбор, оптовая цена и образцы',
+      'red-tea': 'Красный китайский чай: оптовая цена и образцы',
+    }[tea.slug];
+    assert.equal(topic, expectedTopic, 'Tea category must survive into inquiry');
+    assert.equal(await page.locator('[name="product_sku"]').inputValue(), '', 'Category request must not fabricate an SKU');
+    for (const name of ['name', 'contact', 'email', 'message']) {
+      assert.ok((await page.locator('[name="' + name + '"]').getAttribute('class') || '').includes('ym-disable-keys'), 'Sensitive inquiry field must stay masked: ' + name);
+    }
+  }
+  checks.push('commercial tea pages preserve green, oolong and red inquiry contexts with no SKU or unmasked fields');
 
   await page.goto('https://puerhdirect.ru/blog/');
   assert.equal(await page.locator('.reading-feature, .reading-card').count(), blogCount);

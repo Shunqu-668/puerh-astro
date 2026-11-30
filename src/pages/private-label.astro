@@ -1,6 +1,7 @@
 ---
 import InformationPage from '../components/InformationPage.astro';
 import Picture from '../components/Picture.astro';
+import CTAButton from '../components/CTAButton.astro';
 const formats = [
   { image: 'shape-8g', title: 'Лунчжу · чайные шарики', text: 'Порционный формат для чайной и наборов. Массу шарика и количество в упаковке выбираем для проекта.' },
   { image: 'shape-50g', title: 'Плитка · 50 г', text: 'Делится на порции. Компактный формат для полки магазина и подарочного набора.' },
@@ -8,9 +9,16 @@ const formats = [
 ];
 ---
 <InformationPage title="Чай под собственной торговой маркой (СТМ)" description="Листовой чай в пачках с вашим оформлением или пуэр в фирменной обёртке. Подберём основу, обсудим тираж и посчитаем отдельно чай, фасовку и печать." path="/private-label/" image="/images/images/hero-private-label.webp" eyebrow="ПОД СВОИМ БРЕНДОМ" actionTitle="Какой чай вы хотите оформить?" actionText="Рассчитать чай и упаковку" sampleHref="/contact/?topic=private-label#inquiry-form" sampleLabel="Уточнить стоимость образца с вашей упаковкой">
+  <div slot="hero-action" class="private-hero-action"><CTAButton href="/contact/?topic=private-label#inquiry-form">Рассчитать чай и упаковку</CTAButton></div>
   <section class="info-split">
     <div><h2>Начните с чая,<br />который будете продавать</h2><p>Если основа уже выбрана, займёмся обёрткой, коробкой или комплектом под вашим названием. Для блина важны размер и текст обёртки, для рассыпного чая — фасовка, для лунчжу — оформление отдельных порций и набора.</p><p>Для своей марки можно подобрать <a class="info-link" href="/catalog/other-tea/">улун, зелёный или красный чай</a>. Если хотите сделать прессованный пуэр, начнём с выбора шу или шэна. Для первого расчёта назовите чай, вес одной пачки и примерное количество пачек. Если основу ещё выбираете, опишите, какой вкус вам нужен.</p></div>
     <Picture src="/images/images/service-whitelabel.webp" alt="Три светлые коробки как пример формата чайной упаковки" class="w-full" loading="lazy" />
+  </section>
+  <section class="info-section">
+    <h2>Фасовка листового чая под вашей маркой</h2>
+    <p>Для первой серии можно обсудить <a class="info-link" href="/catalog/green-tea/">зелёный чай</a>, <a class="info-link" href="/catalog/oolong-tea/">улун</a> или <a class="info-link" href="/catalog/red-tea/">красный китайский чай</a>. Сначала выбираем чай для пробы, затем уточняем пакет, массу нетто и оформление. Если хотите повторить знакомую упаковку, достаточно прислать её фото и рассказать, что нужно изменить.</p>
+    <p>В расчёте разделим чай, фасовку, печать и разовые работы. Отсутствие фиксированного минимума у готового чая не определяет тираж изготовления пакетов: его проверим для выбранного материала и способа печати. Готовый макет для первого обращения не нужен.</p>
+    <p><a class="info-link" href="/contact/?topic=private-label#inquiry-form">Обсудить чай и упаковку для своей марки →</a></p>
   </section>
   <section class="info-section info-split">
     <Picture src="/images/images/service-pressing.webp" alt="Кучи рассыпного чайного сырья в производственном помещении" class="w-full" loading="lazy" />
@@ -27,6 +35,7 @@ const formats = [
   <section class="info-section info-split"><div><h2>Что прислать<br />для первого расчёта</h2><ul class="info-list"><li>Чай или желаемый вкус и формат.</li><li>Примерное количество и город получения.</li><li>Логотип, пример упаковки или описание идеи.</li></ul><p>Недостающие параметры разберём вместе. У готового чая нет фиксированного минимума заказа. Если нужна фасовка чая под СТМ, укажите вес пачки и предполагаемый тираж: проверим условия для вашей упаковки.</p></div><div class="info-card"><h3>Уже продаёте чай на маркетплейсе?</h3><p>Сообщите площадку, формат, вес одной единицы и тираж. Уточним, какие фото и данные о партии можно передать для карточки товара; требования к маркировке и месту приёмки сверим отдельно.</p><p><a class="info-link" href="/blog/privatnaya-marka-puera-rukovodstvo/">Как подготовить чай и макет →</a></p></div></section>
 </InformationPage>
 <style>
+  .private-hero-action { margin-top: 20px; }
   .format-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin-top:24px; }
   .format-card { overflow:hidden; border:1px solid #34373c; border-radius:5px; background:#191b1e; }
   .format-card :global(img) { width:100%; aspect-ratio:4/3; object-fit:contain; background:#151618; }

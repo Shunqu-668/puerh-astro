@@ -14,6 +14,14 @@ const decode = s => s.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replace
 const attrs = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(m => [m[1], decode(m[2])]));
 const issues = [], warnings = [], rows = [];
 const check = (ok, route, message) => { if (!ok) issues.push({ route, message }); };
+// Duplicate object keys silently replace the intended substantive-change date.
+const modifiedSource = fs.readFileSync(path.join(root, 'src/data/page-modified.mjs'), 'utf8');
+const modifiedKeys = [...modifiedSource.matchAll(/^\s*["'](\/[^"']*)["']\s*:/gm)].map(match => match[1]);
+const modifiedSeen = new Set();
+for (const key of modifiedKeys) {
+  check(!modifiedSeen.has(key), key, 'Duplicate page-modified route silently overwrites sitemap lastmod');
+  modifiedSeen.add(key);
+}
 // A host-specific robots header must never suppress indexing on the live domain.
 const headersText = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
 let headerRule = '';
