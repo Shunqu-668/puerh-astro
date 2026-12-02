@@ -1,6 +1,7 @@
 import { inquiryPayload } from './inquiry-payload';
 import { currentPurchaseSource, clearPurchaseSource } from './article-source';
 import { trackGoal, type FormError } from './analytics';
+import { createRequestReference } from './request-reference';
 
 const initialized = new WeakSet<HTMLFormElement>();
 const sampleStorageKey = 'pdSelectedSamples';
@@ -20,6 +21,9 @@ function setupInquiries() {
     const selectedField = form.querySelector<HTMLInputElement>('[name="selected_samples"]');
     const originalButton = button.innerHTML;
     let pending = false;
+    // Keep a failed attempt and its retries together. Do not persist this across
+    // new forms/pages or derive it from any visitor-supplied field.
+    let requestRef: string | undefined;
     let started = false;
     const formType = boxes.length ? 'sample' : 'contact';
     let validationQueued = false;
@@ -234,14 +238,16 @@ function setupInquiries() {
       const articleSource = currentPurchaseSource();
       let failure: FormError = 'network';
       try {
+        if (!requestRef) requestRef = createRequestReference();
         const response = await fetch(form.action, {
-          method: 'POST', body: inquiryPayload(form, location.pathname, articleSource), signal: controller.signal,
+          method: 'POST', body: inquiryPayload(form, location.pathname, articleSource, requestRef), signal: controller.signal,
         });
         if (!response.ok) { failure = 'server'; throw new Error('Submission rejected'); }
         failure = 'response';
         const data = await response.json();
         if (data.success !== true) { failure = 'server'; throw new Error('Submission rejected'); }
-        trackGoal(formType === 'sample' ? 'pd_sample_success' : 'pd_inquiry_success', { form: formType }, articleSource ?? null);
+        trackGoal(formType === 'sample' ? 'pd_sample_success' : 'pd_inquiry_success', { form: formType, requestRef }, articleSource ?? null);
+        requestRef = undefined;
         if (form.isConnected) clearPurchaseSource();
         started = false;
         form.reset();
@@ -251,7 +257,7 @@ function setupInquiries() {
         success.classList.remove('hidden');
         success.focus();
       } catch {
-        trackGoal('pd_form_error', { form: formType, error: controller.signal.aborted ? 'timeout' : failure });
+        trackGoal('pd_form_error', { form: formType, error: controller.signal.aborted ? 'timeout' : failure, requestRef });
         error.classList.remove('hidden');
         error.focus();
       } finally {

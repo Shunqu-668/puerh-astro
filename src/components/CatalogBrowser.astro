@@ -11,7 +11,7 @@ const { products, fixedType } = Astro.props;
   <form class="catalog-controls" role="search" hidden>
     <div class="catalog-search">
       <div class="catalog-search-heading"><label for="tea-search" class="form-label">Найти чай</label><button type="button" data-toggle-filters aria-expanded="false" aria-controls="tea-filter-kind tea-filter-shape tea-sort-control">Фильтры и сортировка</button></div>
-      <input id="tea-search" type="search" name="q" class="form-input" placeholder="Название, год, вкус или фабрика" autocomplete="off" />
+      <input id="tea-search" type="search" name="q" class="ym-disable-keys ym-hide-content form-input" placeholder="Название, год, вкус или фабрика" autocomplete="off" />
     </div>
     <div id="tea-filter-kind" class="catalog-filter-field" hidden={!!fixedType}>
     {!fixedType && <>

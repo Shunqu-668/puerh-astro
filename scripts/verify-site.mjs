@@ -484,8 +484,35 @@ try {
   await (await contactPopup).close();
   assert.equal(goals.filter(g => g[2] === 'pd_contact_click').length, beforeContact + 1, 'One contact event for one channel click');
   assert.equal(goals.at(-1)[3].channel, 'telegram');
+  const expectedGoals = ['pd_inquiry_click','pd_sample_select','pd_inquiry_start','pd_inquiry_success','pd_sample_success','pd_contact_click','pd_article_read','pd_product_view','pd_form_error','pd_navigation','pd_catalog_filter'];
+  const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type'];
+  const specificGoalKeys = {
+    pd_navigation: ['action','placement','target_path','target_sku','target_article'],
+    pd_catalog_filter: ['search_used','tea_type','shape','sort','result_count','filter_action'],
+  };
   for (const event of goals) {
-    assert.ok(Object.keys(event[3]).every(k => ['page','form','destination','channel','sku','depth_percent','error_type'].includes(k)), 'Only allowlisted non-personal context');
+    assert.ok(expectedGoals.includes(event[2]), 'Only declared business-event goals');
+    const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(event[2]) ||
+      (event[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(event[3].error_type));
+    const permittedKeys = [...sharedGoalKeys, ...(specificGoalKeys[event[2]] || []), ...(receiptEligible ? ['request_ref'] : [])];
+    assert.ok(Object.keys(event[3]).every(k => permittedKeys.includes(k)), 'Only allowlisted non-personal context');
+    if (event[3].request_ref !== undefined) assert.match(event[3].request_ref, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, 'Only a request-scoped UUIDv4 may join transport receipts');
+    if (event[3].traffic_type !== undefined) assert.equal(event[3].traffic_type, 'qa', 'No inferred visitor-identity labels');
+    if (event[2] === 'pd_navigation') {
+      assert.ok(['category','service','product','related_article'].includes(event[3].action));
+      assert.ok(['header','footer','category_nav','supply_options','product_grid','article_body','related_articles','content'].includes(event[3].placement));
+      assert.match(event[3].target_path, /^\/(?:catalog(?:\/[a-z0-9/-]+)?|private-label|blog\/[a-z0-9-]+)\/$/);
+      assert.ok(fs.existsSync(path.join(dist, event[3].target_path, 'index.html')), 'Navigation target is an actual published page');
+    }
+    if (event[2] === 'pd_catalog_filter') {
+      assert.ok(['true','false'].includes(event[3].search_used));
+      assert.ok(['all','raw','ripe'].includes(event[3].tea_type));
+      assert.ok(['all','cake','brick','tuocha','longzhu'].includes(event[3].shape));
+      assert.ok(['default','year-desc','year-asc','weight-asc','weight-desc'].includes(event[3].sort));
+      assert.ok(['search','change','reset','submit'].includes(event[3].filter_action));
+      assert.match(event[3].result_count, /^\d+$/);
+      assert.ok(Number(event[3].result_count) <= specs.items.length);
+    }
     assert.ok(!JSON.stringify(event).includes('LOCAL TEST') && !JSON.stringify(event).includes('@') && !JSON.stringify(event).includes('+7 000'), 'No form values in analytics');
     assert.ok(!event[3].page?.includes('?'), 'Query strings are excluded from event context');
   }

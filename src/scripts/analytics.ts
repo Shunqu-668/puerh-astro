@@ -1,24 +1,53 @@
 // Only fixed event names and non-personal, allowlisted context leave the site.
 import { activeArticle, currentPurchaseSource, sourceForBuyingLink, sourceParameters, type ArticleEntry } from './article-source';
-export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error'] as const;
+import { qaParameters, measurementURL, measurementReferrer, measuredCategories, measuredServices, measuredProductSlugs, measuredArticleSlugs, navigationParameters, catalogFilterParameters, type NavigationAction, type NavigationPlacement, type CatalogFilterState, type CatalogFilterAction } from './measurement-context';
+import { isRequestReference } from './request-reference';
+export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error', 'pd_navigation', 'pd_catalog_filter'] as const;
 type Goal = typeof goalNames[number];
 export type FormError = 'validation' | 'selection' | 'server' | 'response' | 'network' | 'timeout';
-type Context = { form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError };
+type Context = { form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string };
 type MetricsWindow = Window & { ym?: (...args: unknown[]) => void };
 export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEntry | null | undefined = currentPurchaseSource()) {
   if (!['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname)) return;
   const ym = (window as MetricsWindow).ym;
   if (typeof ym !== 'function') return;
-  const params = sourceParameters(article ?? undefined);
+  if (!(goalNames as readonly string[]).includes(goal)) return;
+  const params = { ...sourceParameters(article ?? undefined), ...qaParameters() };
   if (/^\/[a-z0-9/-]*$/.test(location.pathname)) params.page = location.pathname;
   if (context.form && ['contact', 'sample'].includes(context.form)) params.form = context.form;
   if (context.destination && ['contact', 'sample'].includes(context.destination)) params.destination = context.destination;
   if (context.channel && ['telegram', 'whatsapp', 'vk', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
-  if (context.sku && /^[a-z0-9-]{1,160}$/.test(context.sku)) params.sku = context.sku;
+  if (context.sku && measuredProductSlugs.has(context.sku)) params.sku = context.sku;
   if (context.depth && [25, 50, 75, 100].includes(context.depth)) params.depth_percent = String(context.depth);
   if (context.error && ['validation', 'selection', 'server', 'response', 'network', 'timeout'].includes(context.error)) params.error_type = context.error;
+  const receiptEvent = ['pd_inquiry_success', 'pd_sample_success'].includes(goal) ||
+    (goal === 'pd_form_error' && ['server', 'response', 'network', 'timeout'].includes(context.error || ''));
+  if (receiptEvent && isRequestReference(context.requestRef)) params.request_ref = context.requestRef;
+  if (goal === 'pd_navigation') {
+    if (!context.action || !context.placement || !context.target) return;
+    const navigation = navigationParameters(context.action, context.placement, context.target);
+    if (!navigation) return;
+    Object.assign(params, navigation);
+  }
+  if (goal === 'pd_catalog_filter') {
+    if (!context.catalogFilter) return;
+    const filter = catalogFilterParameters(context.catalogFilter);
+    if (!filter) return;
+    Object.assign(params, filter);
+  }
   // Analytics must never interrupt navigation, successful form handling or resets.
   try { ym(109468811, 'reachGoal', goal, params); } catch { /* Optional measurement. */ }
+}
+
+function navigationPlacement(anchor: Element): NavigationPlacement {
+  if (anchor.closest('.site-nav')) return 'header';
+  if (anchor.closest('.site-footer')) return 'footer';
+  if (anchor.closest('[data-analytics-article]')) return 'article_body';
+  if (anchor.closest('[data-related-articles]')) return 'related_articles';
+  if (anchor.closest('.category-nav,.tea-category-links')) return 'category_nav';
+  if (anchor.closest('.supply-options,.tea-sourcing')) return 'supply_options';
+  if (anchor.closest('.catalog-grid,.tea-product-grid')) return 'product_grid';
+  return 'content';
 }
 
 document.addEventListener('click', event => {
@@ -31,6 +60,15 @@ document.addEventListener('click', event => {
     if (route === '/contact' || route === '/sample') {
       trackGoal('pd_inquiry_click', { destination: route === '/sample' ? 'sample' : 'contact' }, sourceForBuyingLink(anchor));
     }
+    const target = route + '/';
+    const placement = navigationPlacement(anchor);
+    const product = target.match(/^\/catalog\/product\/([a-z0-9-]+)\/$/)?.[1];
+    const related = target.match(/^\/blog\/([a-z0-9-]+)\/$/)?.[1];
+    const action: NavigationAction | undefined = measuredCategories.has(target) ? 'category'
+      : measuredServices.has(target) ? 'service'
+      : product && measuredProductSlugs.has(product) ? 'product'
+      : related && measuredArticleSlugs.has(related) && ['article_body', 'related_articles'].includes(placement) ? 'related_article' : undefined;
+    if (action) trackGoal('pd_navigation', { action, placement, target }, sourceForBuyingLink(anchor) ?? activeArticle());
     return;
   }
   const channel = url.protocol === 'mailto:' ? 'email' : url.protocol === 'tel:' ? 'phone'
@@ -43,12 +81,68 @@ document.addEventListener('click', event => {
 let initialized = false;
 let trackedMain: Element | null = null;
 let stopReading = () => {};
+let stopCatalog = () => {};
+
+function trackCatalogFilters(main: Element): () => void {
+  const cleanups: Array<() => void> = [];
+  main.querySelectorAll<HTMLElement>('[data-catalog-browser]').forEach(root => {
+    const form = root.querySelector<HTMLFormElement>('form');
+    const query = root.querySelector<HTMLInputElement>('[name="q"]');
+    const type = root.querySelector<HTMLSelectElement>('[name="type"]');
+    const shape = root.querySelector<HTMLSelectElement>('[name="shape"]');
+    const sort = root.querySelector<HTMLSelectElement>('[name="sort"]');
+    const result = root.querySelector<HTMLElement>('[data-result-count]');
+    if (!form || !query || !shape || !sort || !result) return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let pendingAction: CatalogFilterAction | undefined;
+    const state = (filterAction: CatalogFilterAction): CatalogFilterState => ({
+      searchUsed: Boolean(query.value.trim()),
+      teaType: type?.value || (location.pathname === '/catalog/raw-puerh/' ? 'raw' : location.pathname === '/catalog/ripe-puerh/' ? 'ripe' : 'all'),
+      shape: shape.value || 'all', sort: sort.value || 'default', resultCount: Number(result.textContent), filterAction,
+    });
+    // Free text exists only in this in-memory dedup key, never in event parameters.
+    const signature = () => JSON.stringify([query.value.toLocaleLowerCase('ru').replace(/ё/g, 'е').trim(), type?.value || '', shape.value, sort.value]);
+    let ready = root.dataset.catalogReady === 'true';
+    let previous = ready ? signature() : undefined;
+    if (!ready) root.addEventListener('pd:catalog-ready', () => {
+      ready = true;
+      previous = signature();
+    }, { once: true, signal: controller.signal });
+    const emit = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+      const action = pendingAction;
+      pendingAction = undefined;
+      const next = signature();
+      if (!ready || !action || previous === next) return;
+      previous = next;
+      trackGoal('pd_catalog_filter', { catalogFilter: state(action) });
+    };
+    const schedule = (action: CatalogFilterAction, delay: number) => {
+      if (!ready) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      pendingAction = action;
+      timer = window.setTimeout(emit, delay);
+    };
+    query.addEventListener('input', () => schedule('search', 800), { signal: controller.signal });
+    root.addEventListener('change', event => {
+      if ((event.target as Element | null)?.matches('select[name="type"],select[name="shape"],select[name="sort"]')) schedule('change', 0);
+    }, { signal: controller.signal });
+    form.addEventListener('submit', () => schedule('submit', 0), { signal: controller.signal });
+    root.querySelector('[data-reset-filters]')?.addEventListener('click', () => schedule('reset', 0), { signal: controller.signal });
+    cleanups.push(() => { emit(); controller.abort(); });
+  });
+  return () => { cleanups.forEach(cleanup => cleanup()); };
+}
 
 function trackPageContent() {
   const main = document.querySelector('main');
   if (!main || main === trackedMain) return;
   stopReading();
+  stopCatalog();
   trackedMain = main;
+  stopCatalog = trackCatalogFilters(main);
   const product = main.querySelector<HTMLElement>('[data-analytics-product]');
   if (product) trackGoal('pd_product_view', { sku: product.dataset.analyticsProduct });
 
@@ -98,16 +192,21 @@ export function initializeAnalytics() {
   tag.async = true;
   tag.src = 'https://mc.yandex.ru/metrika/tag.js';
   document.head.append(tag);
-  w.ym(109468811, 'init', { clickmap: true, accurateTrackBounce: true, trackLinks: true, webvisor: true });
-  let previousPage = location.pathname;
+  const qa = qaParameters();
+  w.ym(109468811, 'init', { defer: true, clickmap: true, accurateTrackBounce: true, trackLinks: true, webvisor: true, ...(qa.traffic_type ? { params: qa } : {}) });
+  let previousPage: string | undefined;
+  const pageview = () => {
+    const url = measurementURL();
+    if (previousPage === url) return;
+    w.ym(109468811, 'hit', url, { title: document.title, referer: measurementReferrer(previousPage ?? document.referrer), params: { ...sourceParameters(currentPurchaseSource()), ...qaParameters() } });
+    previousPage = url;
+  };
+  pageview();
   document.addEventListener('astro:page-load', () => {
-    if (location.pathname !== previousPage) {
-      w.ym(109468811, 'hit', location.pathname, { title: document.title, referer: previousPage, params: sourceParameters(currentPurchaseSource()) });
-      previousPage = location.pathname;
-    }
+    pageview();
     trackPageContent();
   });
-  document.addEventListener('astro:before-swap', () => { stopReading(); trackedMain = null; });
+  document.addEventListener('astro:before-swap', () => { stopReading(); stopCatalog(); trackedMain = null; });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', trackPageContent, { once: true });
   else trackPageContent();
 }

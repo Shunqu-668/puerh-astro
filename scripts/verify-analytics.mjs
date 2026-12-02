@@ -9,6 +9,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const calls = [], errors = [], checks = [];
 const sentPayloads = [];
+const { isRequestReference } = await import(new URL('../src/scripts/request-reference.ts', import.meta.url));
+const requestReferencePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const forgedRequestReference = '123e4567-e89b-42d3-a456-426614174000';
+assert.equal(isRequestReference(forgedRequestReference), true);
+for (const invalid of [undefined, null, 123, {}, '', forgedRequestReference.toUpperCase(), '123e4567-e89b-12d3-a456-426614174000', '123e4567-e89b-42d3-7456-426614174000', forgedRequestReference + '?extra=1', 'MASK_TEST_REFERENCE_20261202@example.invalid']) {
+  assert.equal(isRequestReference(invalid), false, 'Request reference rejects non-v4 UUIDs and arbitrary/private values');
+}
+const payloadRequestReference = body => {
+  const values = [...body.matchAll(/name="Request reference"\r?\n\r?\n([^\r\n]+)/g)].map(match => match[1]);
+  assert.equal(values.length, 1, 'Each transport attempt carries exactly one ASCII reference field');
+  assert.match(values[0], requestReferencePattern);
+  return values[0];
+};
+checks.push('Request-reference validation permits only lowercase UUIDv4, not identities, malformed versions, objects or appended query data');
 let mode = 'server', posts = 0;
 const browser = await chromium.launch({ headless: true, executablePath: process.env.BROWSER_EXECUTABLE || 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
 const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
@@ -38,6 +52,10 @@ const goal = (name) => calls.filter(c => c[1] === 'reachGoal' && c[2] === name);
 const waitGoal = async (name, count) => {
   for (let i = 0; i < 20 && goal(name).length < count; i++) await page.waitForTimeout(100);
   assert.equal(goal(name).length, count, name + ' count');
+};
+const waitHit = async count => {
+  for (let i = 0; i < 20 && calls.filter(c => c[1] === 'hit').length < count; i++) await page.waitForTimeout(100);
+  assert.equal(calls.filter(c => c[1] === 'hit').length, count, 'Explicit pageview count');
 };
 async function masked() {
   const fields = await page.locator('form[data-inquiry-form] input, form[data-inquiry-form] textarea').evaluateAll(xs => xs.map(x => ({ mask: x.classList.contains('ym-hide-content'), keys: x.classList.contains('ym-disable-keys'), override: !!x.closest('.ym-record-keys,.ym-show-content') })));
@@ -80,11 +98,22 @@ try {
   await page.locator('button[type=submit]').click();
   await waitGoal('pd_form_error', 1);
   assert.equal(goal('pd_form_error')[0][3].error_type, 'validation');
+  assert.equal(goal('pd_form_error')[0][3].request_ref, undefined, 'Client validation is not a transmitted request');
   assert.equal(posts, 0);
   await page.locator('[name=name]').fill('MASK_TEST_PERSON_20261021');
   await page.locator('[name=contact]').fill('+7 000 000 00 00');
   await page.locator('[name=email]').fill('mask-test-20261021@example.invalid');
   await page.locator('[name=message]').fill('MASK_TEST_INQUIRY_20261021');
+  await page.evaluate(forged => {
+    for (const [name, value] of [['Request reference', forged], ['request_ref', 'MASK_TEST_FORGED_REFERENCE_20261202@example.invalid']]) {
+      const input = document.createElement('input');
+      input.type = 'hidden'; input.name = name; input.value = value;
+      input.className = 'ym-hide-content ym-disable-keys';
+      document.querySelector('form[data-inquiry-form]').append(input);
+    }
+  }, forgedRequestReference);
+  const retryPayloadStart = sentPayloads.length;
+  let retryReference;
   for (const error of ['server', 'response', 'network']) {
     mode = error;
     const before = goal('pd_form_error').length;
@@ -92,6 +121,12 @@ try {
     await page.locator('#form-error').waitFor({ state: 'visible' });
     await waitGoal('pd_form_error', before + 1);
     assert.equal(goal('pd_form_error').at(-1)[3].error_type, error);
+    const reference = payloadRequestReference(sentPayloads.at(-1));
+    assert.notEqual(reference, forgedRequestReference, 'Visitor-controlled hidden fields cannot override the internal reference');
+    assert.ok(!sentPayloads.at(-1).includes('MASK_TEST_FORGED_REFERENCE'), 'Untrusted reference input is not forwarded');
+    if (retryReference) assert.equal(reference, retryReference, 'A failed request keeps one reference through retries');
+    else retryReference = reference;
+    assert.equal(goal('pd_form_error').at(-1)[3].request_ref, reference, 'Transport error correlates with the actual attempted payload');
     assert.equal(goal('pd_inquiry_success').length, 0);
     await masked();
   }
@@ -99,6 +134,9 @@ try {
   await page.locator('button[type=submit]').click();
   await page.locator('#form-success').waitFor({ state: 'visible' });
   await waitGoal('pd_inquiry_success', 1);
+  assert.equal(payloadRequestReference(sentPayloads.at(-1)), retryReference);
+  assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, retryReference, 'Accepted request and earlier failed transports have the same reference');
+  assert.deepEqual(sentPayloads.slice(retryPayloadStart).map(payloadRequestReference), Array(4).fill(retryReference));
   await masked();
   checks.push('Native validation deduplicated, server/malformed/network errors classified, success distinct');
   for (const event of ['pd_inquiry_click', 'pd_inquiry_start', 'pd_form_error', 'pd_inquiry_success']) {
@@ -113,6 +151,19 @@ try {
   assert.equal(await page.evaluate(() => history.state?.pdArticleSource), undefined, 'Accepted form clears attribution from this entry');
   checks.push('VK wall article read, footer CTA, form started, errors and confirmed success; trusted article in delivered payload');
 
+  const nextInquirySuccesses = goal('pd_inquiry_success').length;
+  const nextInquiryPayloads = sentPayloads.length;
+  await page.locator('[name=name]').fill('MASK_TEST_NEW_REQUEST_20261202');
+  await page.locator('[name=contact]').fill('+7 000 000 00 00');
+  await page.locator('button[type=submit]').click();
+  await page.locator('#form-success').waitFor({ state: 'visible' });
+  await waitGoal('pd_inquiry_success', nextInquirySuccesses + 1);
+  assert.equal(sentPayloads.length, nextInquiryPayloads + 1);
+  const nextInquiryReference = payloadRequestReference(sentPayloads.at(-1));
+  assert.notEqual(nextInquiryReference, retryReference, 'After service acceptance a new request on the same form gets a new reference');
+  assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, nextInquiryReference);
+  checks.push('Mock payload/error/success references reconcile, failed retries keep one reference, accepted forms rotate it for a later request, and visitor-supplied reference fields cannot override it');
+
   await page.goto('https://puerhdirect.ru/sample/');
   await masked();
   await page.locator('[name=name]').fill('MASK_TEST_PERSON_20261021');
@@ -122,14 +173,17 @@ try {
   await waitGoal('pd_form_error', before + 1);
   assert.equal(goal('pd_form_error').at(-1)[3].error_type, 'selection');
   assert.equal(goal('pd_form_error').at(-1)[3].form, 'sample');
+  assert.equal(goal('pd_form_error').at(-1)[3].request_ref, undefined, 'Sample selection rejection has no network request reference');
   assert.equal(goal('pd_form_error').at(-1)[3].article_slug, undefined, 'Direct form has no article attribution');
 
   const compare = 'kak-sravnit-obraztsy-shu-puera';
   await page.goto(taggedArticle(compare, compare + '_channel'));
+  const sourceCatalogHitsBefore = calls.filter(c => c[1] === 'hit').length;
   await page.locator('.article-body a[href="/catalog/"]').click();
   await page.waitForURL('**/catalog/');
   await page.waitForFunction(() => history.state?.pdArticleSource?.placement === 'body');
-  const catalogHit = calls.findLast(c => c[1] === 'hit' && c[2] === '/catalog/' && c[3]?.params?.article_slug === compare);
+  await waitHit(sourceCatalogHitsBefore + 1);
+  const catalogHit = calls.findLast(c => c[1] === 'hit' && c[2] === 'https://puerhdirect.ru/catalog/' && c[3]?.params?.article_slug === compare);
   assert.equal(catalogHit?.[3].params.article_channel, 'vk_channel');
   await page.goBack();
   await page.waitForURL('**/blog/' + compare + '/**');
@@ -145,6 +199,10 @@ try {
   await page.locator('button[type=submit]').click();
   await page.locator('#form-success').waitFor({ state: 'visible' });
   await waitGoal('pd_sample_success', 1);
+  const sampleReference = payloadRequestReference(sentPayloads.at(-1));
+  assert.equal(goal('pd_sample_success')[0][3].request_ref, sampleReference);
+  assert.notEqual(sampleReference, retryReference);
+  assert.notEqual(sampleReference, nextInquiryReference);
   assert.equal(goal('pd_sample_success')[0][3].article_slug, compare);
   assert.equal(goal('pd_sample_success')[0][3].article_channel, 'vk_channel');
   assert.equal(goal('pd_sample_success')[0][3].article_placement, 'body');
@@ -167,7 +225,7 @@ try {
   await page.locator('[name=name]').fill('MASK_TEST_PERSON_20261021');
   await waitGoal('pd_inquiry_start', startsBeforeExpiredEntry + 1);
   assert.equal(goal('pd_inquiry_start').at(-1)[3].article_slug, undefined, 'Expired context on a reloaded entry is not reused');
-  await page.goto('https://puerhdirect.ru/contact/?article_slug=MASK_TEST_UNKNOWN_20261021&article_channel=vk_wall');
+  await page.goto('https://puerhdirect.ru/contact/?article_slug=MASK_TEST_UNKNOWN_20261021&article_channel=vk_wall&request_ref=' + forgedRequestReference);
   const successesBeforeDirectEntry = goal('pd_inquiry_success').length;
   await page.locator('[name=name]').fill('MASK_TEST_PERSON_20261021');
   await page.locator('[name=contact]').fill('+7 000 000 00 00');
@@ -175,12 +233,245 @@ try {
   await page.locator('#form-success').waitFor({ state: 'visible' });
   await waitGoal('pd_inquiry_success', successesBeforeDirectEntry + 1);
   assert.equal(goal('pd_inquiry_success').at(-1)[3].article_slug, undefined);
+  const directRequestReference = payloadRequestReference(sentPayloads.at(-1));
+  assert.notEqual(directRequestReference, forgedRequestReference, 'Query-supplied references cannot override an internally created reference');
+  assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, directRequestReference);
   assert.ok(!sentPayloads.at(-1).includes('/blog/') && !sentPayloads.at(-1).includes('article_slug'));
   checks.push('Expired, unrecognized channel and forged direct-entry parameters cannot transfer a previous article');
 
+  // Real buying navigation is observable without sending arbitrary URLs or text.
+  let navigationBefore = goal('pd_navigation').length;
+  await page.goto('https://puerhdirect.ru/');
+  await page.locator('main a[href="/catalog/green-tea/"]').first().click();
+  await page.waitForURL('**/catalog/green-tea/');
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  assert.equal(goal('pd_navigation').at(-1)[3].action, 'category');
+  assert.equal(goal('pd_navigation').at(-1)[3].target_path, '/catalog/green-tea/');
+  assert.equal(goal('pd_navigation').at(-1)[3].placement, 'supply_options');
+  assert.equal(goal('pd_navigation').at(-1)[3].traffic_type, undefined);
+  navigationBefore = goal('pd_navigation').length;
+  await page.locator('header a[href="/private-label/"]').first().click();
+  await page.waitForURL('**/private-label/');
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  assert.equal(goal('pd_navigation').at(-1)[3].action, 'service');
+  assert.equal(goal('pd_navigation').at(-1)[3].placement, 'header');
+  assert.equal(goal('pd_navigation').at(-1)[3].target_path, '/private-label/');
+
+  await page.goto('https://puerhdirect.ru/catalog/');
+  const firstCardPath = await page.locator('.catalog-grid .product-card').first().getAttribute('href');
+  const firstCardSku = firstCardPath.split('/').filter(Boolean).at(-1);
+  navigationBefore = goal('pd_navigation').length;
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('astro:page-load'));
+    document.dispatchEvent(new Event('astro:page-load'));
+  });
+  await page.locator('.catalog-grid .product-card').first().click();
+  await page.waitForURL('**' + firstCardPath);
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  assert.equal(goal('pd_navigation').at(-1)[3].action, 'product');
+  assert.equal(goal('pd_navigation').at(-1)[3].placement, 'product_grid');
+  assert.equal(goal('pd_navigation').at(-1)[3].target_path, firstCardPath);
+  assert.equal(goal('pd_navigation').at(-1)[3].target_sku, firstCardSku);
+  assert.equal(goal('pd_navigation').at(-1)[3].target_article, undefined);
+  await page.goBack();
+  await page.waitForURL('**/catalog/');
+  await page.locator('.catalog-grid .product-card').first().click();
+  await page.waitForURL('**' + firstCardPath);
+  await waitGoal('pd_navigation', navigationBefore + 2);
+  checks.push('One navigation event per actual category, service or product-card click; SPA reinitialization does not duplicate and deliberate repeat visits remain visible');
+
+  const milk = 'krasnyy-chay-dlya-kafe-s-molokom';
+  const shift = 'rashod-listovogo-chaya-za-smenu';
+  await page.goto(articleUrl(milk));
+  navigationBefore = goal('pd_navigation').length;
+  await page.locator('.article-body a[href="/catalog/red-tea/"]').click();
+  await page.waitForURL('**/catalog/red-tea/');
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  assert.equal(goal('pd_navigation').at(-1)[3].action, 'category');
+  assert.equal(goal('pd_navigation').at(-1)[3].placement, 'article_body');
+  assert.equal(goal('pd_navigation').at(-1)[3].target_path, '/catalog/red-tea/');
+  await page.goto(articleUrl(milk));
+  navigationBefore = goal('pd_navigation').length;
+  await page.locator('[data-related-articles] a[href="/blog/' + shift + '/"]').click();
+  await page.waitForURL('**/blog/' + shift + '/');
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  assert.equal(goal('pd_navigation').at(-1)[3].action, 'related_article');
+  assert.equal(goal('pd_navigation').at(-1)[3].placement, 'related_articles');
+  assert.equal(goal('pd_navigation').at(-1)[3].target_article, shift);
+  assert.equal(goal('pd_navigation').at(-1)[3].target_path, '/blog/' + shift + '/');
+  checks.push('Article-body commercial category and editorial related-reading clicks retain their distinct meaning and placements');
+
+  await page.goto('https://puerhdirect.ru/catalog/');
+  navigationBefore = goal('pd_navigation').length;
+  await page.evaluate(() => {
+    const fake = document.createElement('a');
+    fake.id = 'analytics-invalid-product';
+    fake.className = 'product-card';
+    fake.href = '/catalog/product/mask-test-unknown-product-20261202/';
+    fake.textContent = 'Synthetic unknown product';
+    fake.addEventListener('click', event => event.preventDefault());
+    document.querySelector('.catalog-grid').append(fake);
+  });
+  await page.locator('#analytics-invalid-product').click();
+  await page.waitForTimeout(100);
+  assert.equal(goal('pd_navigation').length, navigationBefore, 'An unknown SKU cannot become a navigation target');
+  await page.locator('footer a[href="/privacy/"]').first().click();
+  await page.waitForURL('**/privacy/');
+  assert.equal(goal('pd_navigation').length, navigationBefore, 'Unrelated navigation is not mislabeled as a procurement action');
+
+  let filtersBefore = goal('pd_catalog_filter').length;
+  await page.goto('https://puerhdirect.ru/catalog/?q=MASK_TEST_SEARCH_INITIAL_20261202&type=ripe');
+  await page.waitForTimeout(1000);
+  assert.equal(goal('pd_catalog_filter').length, filtersBefore, 'Restoring a URL is not a deliberate filter action');
+  await page.locator('[data-reset-filters]').click();
+  await waitGoal('pd_catalog_filter', filtersBefore + 1);
+  let filterParams = goal('pd_catalog_filter').at(-1)[3];
+  assert.equal(filterParams.filter_action, 'reset');
+  assert.equal(filterParams.search_used, 'false');
+  assert.equal(filterParams.tea_type, 'all');
+  assert.equal(filterParams.shape, 'all');
+  assert.equal(filterParams.sort, 'default');
+  assert.equal(filterParams.result_count, await page.locator('[data-result-count]').innerText());
+  filtersBefore = goal('pd_catalog_filter').length;
+  await page.locator('[name=q]').fill('MASK_TEST_SEARCH_A_20261202');
+  await page.waitForTimeout(150);
+  await page.locator('[name=q]').fill('MASK_TEST_SEARCH_AB_20261202');
+  await page.waitForTimeout(150);
+  assert.equal(goal('pd_catalog_filter').length, filtersBefore, 'Typing is debounced, not logged once per key');
+  await waitGoal('pd_catalog_filter', filtersBefore + 1);
+  filterParams = goal('pd_catalog_filter').at(-1)[3];
+  assert.equal(filterParams.filter_action, 'search');
+  assert.equal(filterParams.search_used, 'true');
+  assert.equal(filterParams.result_count, '0');
+  await page.locator('[name=q]').dispatchEvent('input');
+  await page.locator('[name=q]').press('Enter');
+  await page.waitForTimeout(1000);
+  assert.equal(goal('pd_catalog_filter').length, filtersBefore + 1, 'Unchanged query and submit cannot duplicate a completed search');
+  await page.locator('[name=q]').fill('MASK_TEST_SEARCH_DIFFERENT_20261202');
+  await waitGoal('pd_catalog_filter', filtersBefore + 2);
+  assert.equal(goal('pd_catalog_filter').at(-1)[3].result_count, '0', 'Different zero-result searches remain different deliberate actions without exposing their text');
+  await page.locator('[data-reset-filters]').click();
+  await waitGoal('pd_catalog_filter', filtersBefore + 3);
+  await page.locator('[name=type]').selectOption('raw');
+  await waitGoal('pd_catalog_filter', filtersBefore + 4);
+  await page.locator('[name=shape]').selectOption('cake');
+  await waitGoal('pd_catalog_filter', filtersBefore + 5);
+  await page.locator('[name=sort]').selectOption('year-desc');
+  await waitGoal('pd_catalog_filter', filtersBefore + 6);
+  filterParams = goal('pd_catalog_filter').at(-1)[3];
+  assert.equal(filterParams.filter_action, 'change');
+  assert.equal(filterParams.search_used, 'false');
+  assert.equal(filterParams.tea_type, 'raw');
+  assert.equal(filterParams.shape, 'cake');
+  assert.equal(filterParams.sort, 'year-desc');
+  assert.equal(filterParams.result_count, await page.locator('[data-result-count]').innerText());
+  const filterFields = await page.locator('[data-catalog-browser] [name=q]').evaluate(e => ({ mask: e.classList.contains('ym-hide-content'), keys: e.classList.contains('ym-disable-keys') }));
+  assert.ok(filterFields.mask && filterFields.keys, 'Free catalogue search text is masked from replay');
+  filtersBefore = goal('pd_catalog_filter').length;
+  await page.evaluate(() => {
+    const query = document.querySelector('[data-catalog-browser] [name=q]');
+    query.value = 'MASK_TEST_SEARCH_LEAVING_20261202';
+    query.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('header a[href="/private-label/"]').click();
+  });
+  await page.waitForURL('**/private-label/');
+  await waitGoal('pd_catalog_filter', filtersBefore + 1);
+  assert.equal(goal('pd_catalog_filter').at(-1)[3].page, '/catalog/', 'A final search flushed before leaving belongs to the old catalogue');
+  assert.equal(goal('pd_catalog_filter').at(-1)[3].filter_action, 'search');
+  assert.equal(goal('pd_catalog_filter').at(-1)[3].result_count, '0');
+  await page.waitForTimeout(1100);
+  assert.equal(goal('pd_catalog_filter').length, filtersBefore + 1, 'After the final pre-navigation flush, stale catalogue timers cannot fire on the new page');
+  checks.push('Catalogue filters record final fixed values and visible result counts; URL restore, repeated state and rapid typing do not inflate actions; a final pending search stays on its catalogue and no stale SPA timer duplicates it; search text is masked');
+
+  const profileTags = '?utm_source=vk&utm_medium=social&utm_campaign=community_profile&utm_content=website';
+  let hitsBefore = calls.filter(c => c[1] === 'hit').length;
+  await page.goto('https://puerhdirect.ru/' + profileTags + '&opaque=MASK_TEST_PROFILE_QUERY_20261202');
+  await waitHit(hitsBefore + 1);
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru/' + profileTags, 'An exact known community-profile landing retains only its fixed campaign tags');
+  hitsBefore = calls.filter(c => c[1] === 'hit').length;
+  await page.goto('https://puerhdirect.ru/catalog/red-tea/' + profileTags + '&opaque=MASK_TEST_WRONG_LANDING_20261202');
+  await waitHit(hitsBefore + 1);
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru/catalog/red-tea/', 'A real tag combination on the wrong landing path is not accepted as a profile attribution');
+  checks.push('Only fixed profile/service campaign and landing combinations survive measurement URL sanitization; arbitrary query values and mismatched paths are dropped');
+
+  const visitProduct = async query => {
+    const previousCount = goal('pd_product_view').length;
+    await page.goto('https://puerhdirect.ru' + product + query);
+    await waitGoal('pd_product_view', previousCount + 1);
+  };
+  assert.ok(calls.filter(c => c[1] === 'reachGoal').every(c => c[3].traffic_type === undefined), 'Normal visitors are not retroactively marked QA');
+  await visitProduct('?pd_qa=MASK_TEST_INVALID_QA_20261202');
+  assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, undefined);
+  await visitProduct('?pd_qa=1&pd_qa=0');
+  assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, undefined, 'An ambiguous repeated flag cannot start QA');
+  const qaCallsStart = calls.length;
+  await visitProduct('?pd_qa=1&q=MASK_TEST_QA_INITIAL_QUERY_20261202&_ym_debug=MASK_TEST_DEBUG_20261202');
+  assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, 'qa');
+  const qaInitialCalls = calls.slice(qaCallsStart);
+  const qaInit = qaInitialCalls.find(c => c[1] === 'init');
+  const qaHits = qaInitialCalls.filter(c => c[1] === 'hit');
+  assert.equal(qaInit[2].defer, true, 'SDK automatic initial full-URL pageview is disabled');
+  assert.equal(qaInit[2].params.traffic_type, 'qa');
+  assert.equal(qaHits.length, 1, 'Exactly one explicit initial pageview is sent');
+  assert.equal(qaHits[0][2], 'https://puerhdirect.ru' + product);
+  assert.equal(qaHits[0][3].params.traffic_type, 'qa');
+  const qaNavigationBefore = goal('pd_navigation').length;
+  const qaCatalogHitsBefore = calls.filter(c => c[1] === 'hit').length;
+  await page.locator('.site-nav nav[aria-label="Основная навигация"] a[href="/catalog/"]').click();
+  await page.waitForURL('**/catalog/');
+  await waitGoal('pd_navigation', qaNavigationBefore + 1);
+  await waitHit(qaCatalogHitsBefore + 1);
+  assert.equal(goal('pd_navigation').at(-1)[3].traffic_type, 'qa');
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru/catalog/');
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[3].params.traffic_type, 'qa');
+  const qaReloadHitsBefore = calls.filter(c => c[1] === 'hit').length;
+  await page.reload();
+  await waitHit(qaReloadHitsBefore + 1);
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[3].params.traffic_type, 'qa', 'Same-tab reload retains the bounded QA marker');
+  const plainPage = await context.newPage();
+  plainPage.on('pageerror', e => errors.push(e.message));
+  const plainPageViewsBefore = goal('pd_product_view').length;
+  await plainPage.goto('https://puerhdirect.ru' + product);
+  await waitGoal('pd_product_view', plainPageViewsBefore + 1);
+  assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, undefined, 'A new tab cannot inherit QA from another tab');
+  await plainPage.close();
+  await visitProduct('?pd_qa=0');
+  assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, undefined, 'Explicit off removes future QA labels');
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[3]?.params?.traffic_type, undefined);
+  await visitProduct('?pd_qa=1');
+  await page.evaluate(() => { const now = Date.now(); Date.now = () => now + 31 * 60 * 1000; });
+  const clicksBeforeQaExpiry = goal('pd_inquiry_click').length;
+  const hitsBeforeQaExpiry = calls.filter(c => c[1] === 'hit').length;
+  await page.locator('main a[href^="/contact/"]').first().click();
+  await page.waitForURL('**/contact/**');
+  await waitGoal('pd_inquiry_click', clicksBeforeQaExpiry + 1);
+  await waitHit(hitsBeforeQaExpiry + 1);
+  assert.equal(goal('pd_inquiry_click').at(-1)[3].traffic_type, undefined, 'Expired QA is not attached to a later buying action');
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru/contact/');
+  assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[3]?.params?.traffic_type, undefined);
+  checks.push('QA needs one explicit flag, survives same-tab navigation/reload for at most30min, has a working off switch and cannot label ordinary or separate-tab traffic');
+
   for (const c of calls.filter(x => x[1] === 'reachGoal')) {
-    assert.ok(Object.keys(c[3]).every(k => ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement'].includes(k)));
+    const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(c[2]) || (c[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(c[3].error_type));
+    const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type', ...(receiptEligible ? ['request_ref'] : [])];
+    assert.ok(Object.keys(c[3]).every(k => allowed.includes(k)));
+    if (c[3].request_ref !== undefined) assert.match(c[3].request_ref, requestReferencePattern);
     assert.doesNotMatch(JSON.stringify(c), /MASK_TEST|mask-test|@example|\+7 000|\?/);
+  }
+  for (const call of calls.filter(c => c[1] !== 'reachGoal')) assert.ok(!JSON.stringify(call).includes('request_ref'), 'Pageviews and configuration do not identify form requests');
+  for (const call of calls) assert.doesNotMatch(JSON.stringify(call), /MASK_TEST|mask-test|@example|\+7 000/);
+  for (const event of goal('pd_navigation')) {
+    assert.ok(['category','service','product','related_article'].includes(event[3].action));
+    assert.ok(['header','footer','category_nav','supply_options','product_grid','article_body','related_articles','content'].includes(event[3].placement));
+    assert.match(event[3].target_path, /^\/(?:catalog(?:\/[a-z0-9/-]+)?|private-label|blog\/[a-z0-9-]+)\/$/);
+  }
+  for (const event of goal('pd_catalog_filter')) {
+    assert.ok(['search','change','reset','submit'].includes(event[3].filter_action));
+    assert.ok(['true','false'].includes(event[3].search_used));
+    assert.ok(['all','raw','ripe'].includes(event[3].tea_type));
+    assert.ok(['all','cake','brick','tuocha','longzhu'].includes(event[3].shape));
+    assert.ok(['default','year-desc','year-asc','weight-asc','weight-desc'].includes(event[3].sort));
+    assert.match(event[3].result_count, /^\d+$/);
   }
   checks.push('All SSR input/textarea values masked; no record overrides; submission auto-capture disabled; event payloads contain no canaries');
   const beforeLocal = calls.length;

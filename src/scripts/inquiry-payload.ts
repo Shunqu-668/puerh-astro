@@ -1,7 +1,8 @@
 import type { PurchaseSource } from './article-source';
+import { isRequestReference } from './request-reference';
 
 /** ASCII field names keep Web3Forms email headings readable; values retain their language. */
-export function inquiryPayload(form: HTMLFormElement, pagePath: string, article?: PurchaseSource): FormData {
+export function inquiryPayload(form: HTMLFormElement, pagePath: string, article?: PurchaseSource, requestRef?: string): FormData {
   const source = new FormData(form);
   const body = new FormData();
   const copy = (key: string, label = key) => {
@@ -11,6 +12,7 @@ export function inquiryPayload(form: HTMLFormElement, pagePath: string, article?
   // Preserve delivery settings and the honeypot. Never use visitor email as recipient.
   for (const key of ['access_key', 'from_name', 'subject', 'redirect', 'botcheck']) copy(key);
   body.set('Request type', form.id === 'sample-form' ? 'Запрос образцов' : 'Запрос с сайта');
+  if (isRequestReference(requestRef)) body.set('Request reference', requestRef);
   copy('name', 'Name');
   copy('contact', 'Phone');
   // The reserved email field gives Web3Forms the customer's Reply-To address.

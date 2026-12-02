@@ -72,6 +72,10 @@ function setupCatalog() {
     reset.addEventListener('click', () => { form.reset(); sort.value = ''; apply(); query.focus(); });
     readUrl();
     expandFilters(Boolean(type?.value || shape.value || sort.value));
+    // Measurements start from the restored, filtered DOM rather than the SSR
+    // defaults. The marker also covers analytics loading after this event.
+    root.dataset.catalogReady = 'true';
+    root.dispatchEvent(new Event('pd:catalog-ready'));
   });
 }
 setupCatalog();
