@@ -10,7 +10,7 @@ import "../../styles/editorial.css";
 const posts = await getCollection("blog");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
-const description = "Как выбрать пуэр для магазина, сравнить образцы, заказать свою упаковку и договориться о следующей поставке.";
+const description = "Как выбрать китайский чай для магазина, сравнить образцы, заказать свою упаковку и договориться о следующей поставке.";
 const firstRead = posts.find(post => post.id === 'kitayskiy-chay-dlya-magazina');
 ---
 
