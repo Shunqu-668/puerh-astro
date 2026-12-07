@@ -1,7 +1,7 @@
 export interface Product {
-  year: number;
-  type: "ripe" | "raw";
-  shape: "cake" | "brick" | "tuocha" | "longzhu";
+  year?: number;
+  type: "ripe" | "raw" | "gaba";
+  shape: "cake" | "brick" | "tuocha" | "longzhu" | "loose" | "extract";
   slug: string;
   nameRu: string;
   nameEn: string;
@@ -58,11 +58,19 @@ export const products: Product[] = [
   { year: 2024, type: "ripe", shape: "brick", slug: "2024-ripe-puerh-brick-panda-xinwen", nameRu: "Панда Синьвэнь", nameEn: "Panda Xinwen", origin: "Lincang" },
   { year: 2024, type: "ripe", shape: "cake", slug: "2024-ripe-puerh-cake-pandabing", nameRu: "Панда Бин", nameEn: "Panda Bing", origin: "Lincang" },
   { year: 2025, type: "ripe", shape: "cake", slug: "2025-ripe-puerh-cake-niutoubing", nameRu: "Нютоу Бин", nameEn: "Niutou Bing", origin: "Menghai" },
+  {"year":2006,"type":"ripe","shape":"brick","slug":"2006-ripe-puerh-brick-puerzicha","nameRu":"Пуэр Цзы Ча","nameEn":"Puer Zi Cha","heroPhoto":"/images/products/2006-ripe-puerh-brick-puerzicha/2006-ripe-puerh-brick-puerzicha.jpg","descRu":"Шу пуэр «Пуэр Цзы Ча», в каталоге указан 2006 год. Кирпич 250 г для чайного магазина: уточните доступный выпуск, цену на ваш объём и платный образец."},
+  {"type":"gaba","shape":"loose","slug":"other-tea-gaba-jiayewulong","nameRu":"ГАБА-улун «Цзя Е»","nameEn":"Jiaye GABA Oolong","heroPhoto":"/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong.jpg","descRu":"Рассыпной ГАБА-улун «Цзя Е»: варианты «Коллекционный», «Хайленд» и «Стандарт». Уточните нужный вариант, фасовку, цену и условия платного образца."},
+  {"type":"gaba","shape":"loose","slug":"other-tea-gaba-lvbaoshigaba","nameRu":"ГАБА «Изумруд»","nameEn":"Emerald GABA Tea","heroPhoto":"/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba.jpg","descRu":"Рассыпной ГАБА-чай «Изумруд». В описании указана лёгкая обжарка. Запросите цену на нужный объём, фасовку и условия платного образца перед закупкой."},
+  {"type":"gaba","shape":"loose","slug":"other-tea-gaba-lanbaoshigaba","nameRu":"ГАБА «Сапфир»","nameEn":"Sapphire GABA Tea","heroPhoto":"/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba.jpg","descRu":"Рассыпной ГАБА-чай «Сапфир»: в описании указана лёгкая или средняя обжарка. Уточните предлагаемый вариант, фасовку, цену партии и платный образец."},
+  {"type":"gaba","shape":"loose","slug":"other-tea-gaba-hupogaba","nameRu":"ГАБА «Янтарь»","nameEn":"Amber GABA Tea","heroPhoto":"/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba.jpg","descRu":"Рассыпной ГАБА-чай «Янтарь». В описании указана средняя или умеренно сильная обжарка. Узнайте цену на ваш объём и согласуйте платный образец."},
+  {"type":"gaba","shape":"loose","slug":"other-tea-gaba-hongbaoshigaba","nameRu":"ГАБА «Рубин»","nameEn":"Ruby GABA Tea","heroPhoto":"/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba.jpg","descRu":"Рассыпной ГАБА-чай «Рубин». В описании указана сильная обжарка. Запросите предлагаемый вариант, цену на ваш объём и условия платного образца."},
+  {"type":"gaba","shape":"extract","slug":"other-tea-gaba-gabachagao","nameRu":"Чайный экстракт ГАБА в кубиках","nameEn":"GABA Tea Extract Cubes","heroPhoto":"/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao.jpg","descRu":"Чайный экстракт ГАБА в индивидуально обёрнутых кубиках. Перед заказом уточним состав, массу кубика, фасовку, цену и условия платного образца."},
 ];
 
 export const typeLabels: Record<string, { ru: string; en: string }> = {
   ripe: { ru: "Шу Пуэр", en: "Ripe Puerh" },
   raw: { ru: "Шэн Пуэр", en: "Raw Puerh" },
+  gaba: { ru: "ГАБА", en: "GABA" },
 };
 
 export const shapeLabels: Record<string, { ru: string; en: string }> = {
@@ -70,7 +78,17 @@ export const shapeLabels: Record<string, { ru: string; en: string }> = {
   brick: { ru: "Кирпич", en: "Brick" },
   tuocha: { ru: "Точа", en: "Tuocha" },
   longzhu: { ru: "Лунчжу", en: "Longzhu" },
+  loose: { ru: "Рассыпной чай", en: "Loose leaf" },
+  extract: { ru: "Чайный экстракт", en: "Tea extract" },
 };
+
+export function productIdentity(p: Product): string {
+  return [p.nameRu, p.year].filter(value => value !== undefined).join(', ');
+}
+
+export function productCategoryPath(p: Product): string {
+  return p.type === 'gaba' ? '/catalog/gaba-tea/' : `/catalog/${p.type === 'raw' ? 'raw-puerh' : 'ripe-puerh'}/`;
+}
 
 export function getProductImg(p: Product): string {
   if (p.heroPhoto) return p.heroPhoto;

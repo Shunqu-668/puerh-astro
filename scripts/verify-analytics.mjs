@@ -468,8 +468,8 @@ try {
   for (const event of goal('pd_catalog_filter')) {
     assert.ok(['search','change','reset','submit'].includes(event[3].filter_action));
     assert.ok(['true','false'].includes(event[3].search_used));
-    assert.ok(['all','raw','ripe'].includes(event[3].tea_type));
-    assert.ok(['all','cake','brick','tuocha','longzhu'].includes(event[3].shape));
+    assert.ok(['all','raw','ripe','gaba'].includes(event[3].tea_type));
+    assert.ok(['all','cake','brick','tuocha','longzhu','loose','extract'].includes(event[3].shape));
     assert.ok(['default','year-desc','year-asc','weight-asc','weight-desc'].includes(event[3].sort));
     assert.match(event[3].result_count, /^\d+$/);
   }

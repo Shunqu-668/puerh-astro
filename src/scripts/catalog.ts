@@ -57,7 +57,10 @@ function setupCatalog() {
     function readUrl() {
       const params = new URLSearchParams(location.search);
       query.value = params.get('q') || '';
-      if (type) type.value = ['raw', 'ripe'].includes(params.get('type') || '') ? params.get('type')! : '';
+      if (type) {
+        const requestedType = params.get('type') || '';
+        type.value = Array.from(type.options).some(option => option.value === requestedType) ? requestedType : '';
+      }
       const requestedShape = params.get('shape') || '';
       shape.value = Array.from(shape.options).some(option => option.value === requestedShape) ? requestedShape : '';
       sort.value = ['year-desc', 'year-asc', 'weight-asc', 'weight-desc'].includes(params.get('sort') || '') ? params.get('sort')! : '';

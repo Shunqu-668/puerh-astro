@@ -59,24 +59,71 @@ for (const file of pages) {
 }
 const blogCount = fs.readdirSync(path.join(root, 'src/content/blog')).filter(name => name.endsWith('.md')).length;
 const commercialTeas = JSON.parse(fs.readFileSync(path.join(root, 'src/data/commercial-teas.json'), 'utf8'));
-assert.equal(pages.length, 58 + commercialTeas.length + blogCount, 'Expected core routes, commercial tea pages and published articles');
-assert.deepEqual([...new Set(failures)], [], 'Static site regressions');
 const specs = JSON.parse(fs.readFileSync(path.join(root, 'src/data/catalog-specs.json'), 'utf8'));
 const sourceSpecs = JSON.parse(fs.readFileSync(path.join(root, '../research/upstream-20260910/spec-candidates.json'), 'utf8'));
+const approvedAdditions = JSON.parse(fs.readFileSync(path.join(root, '../research/com-sync-20261207/source/facts-and-media.json'), 'utf8')).products;
+const productSource = fs.readFileSync(path.join(root, 'src/data/products.ts'), 'utf8');
+const sourceProducts = [...productSource.matchAll(/\{[^{}]*\bslug["']?\s*:\s*["']([^"']+)["'][^{}]*\}/g)].map(match => ({
+  slug: match[1],
+  type: match[0].match(/\btype["']?\s*:\s*["']([^"']+)["']/)?.[1],
+  year: Number(match[0].match(/\byear["']?\s*:\s*(\d+)/)?.[1]) || undefined,
+}));
+assert.equal(new Set(sourceProducts.map(product => product.slug)).size, sourceProducts.length, 'Unique source product routes');
+assert.deepEqual(new Set(sourceProducts.map(product => product.slug)), new Set(specs.items.map(spec => spec.slug)), 'Source products and specification inventory agree');
+const sourcePageFiles = fs.readdirSync(path.join(root, 'src/pages'), { recursive: true }).filter(name => name.endsWith('.astro')).map(name => name.replaceAll('\\', '/'));
+const dynamicSources = ['catalog/product/[slug].astro', 'catalog/[tea].astro', 'blog/[slug].astro'];
+assert.deepEqual(sourcePageFiles.filter(name => name.includes('[')).sort(), [...dynamicSources].sort(), 'Every dynamic route generator needs an explicit source inventory');
+const expectedRoutes = new Set(sourcePageFiles.filter(name => !name.includes('[')).map(name => name === '404.astro' ? '/404.html' : '/' + name.replace(/(?:^|\/)index\.astro$/, '/').replace(/\.astro$/, '/').replace(/^\//, '')));
+for (const product of sourceProducts) expectedRoutes.add(`/catalog/product/${product.slug}/`);
+for (const tea of commercialTeas) expectedRoutes.add(`/catalog/${tea.slug}/`);
+for (const name of fs.readdirSync(path.join(root, 'src/content/blog'), { recursive: true }).filter(name => name.endsWith('.md'))) expectedRoutes.add(`/blog/${name.replaceAll('\\', '/').replace(/\.md$/, '')}/`);
+assert.deepEqual(new Set(pages.map(file => '/' + path.relative(dist, file).replaceAll('\\', '/').replace(/index\.html$/, ''))), expectedRoutes, 'Built routes must equal independent source page/product/commercial/blog inventory');
+assert.deepEqual([...new Set(failures)], [], 'Static site regressions');
 const longzhuSlug = '2017-raw-puerh-tuocha-bulanglongzhu';
 const longzhuPath = `/catalog/product/${longzhuSlug}/`;
-assert.equal(specs.items.length, 42);
+const gabaProducts = sourceProducts.filter(product => product.type === 'gaba');
+const gabaSlugs = new Set(gabaProducts.map(product => product.slug));
+const sampleSlugsExpected = sourceProducts.filter(product => product.type === 'raw' || product.type === 'ripe').map(product => product.slug);
+assert.equal(sourceSpecs.products.length, 42, 'Keep the original captured42 supplier records as an unchanged legacy cohort');
+assert.equal(approvedAdditions.length, 7, 'Only the seven authorized source products are added');
+assert.equal(specs.items.length, sourceSpecs.products.length + approvedAdditions.length);
+assert.equal(gabaSlugs.size, 6, 'Five loose-leaf GABA positions and one separately described extract');
+assert.equal(sampleSlugsExpected.length, 43, 'The existing sample picker includes the43 puerh products, not unconfirmed GABA units');
 assert.ok(specs.items.some(spec => spec.slug === longzhuSlug), 'Expected the source record with unconfirmed unit weight');
-assert.equal(new Set(specs.items.map(s => s.slug)).size, 42);
+assert.equal(new Set(specs.items.map(s => s.slug)).size, specs.items.length);
 for (const spec of specs.items) {
   const source = sourceSpecs.products.find(s => s.slug === spec.slug);
-  assert.deepEqual([spec.grams, spec.cartonUnits, spec.source], [source.unitWeightGrams, source.unitsPerCartonCandidate, source.source]);
+  if (source) {
+    assert.deepEqual([spec.grams, spec.cartonUnits, spec.source], [source.unitWeightGrams, source.unitsPerCartonCandidate, source.source], `Original supplier facts must remain exact for ${spec.slug}`);
+  } else {
+    const added = approvedAdditions.find(item => item.slug === spec.slug);
+    assert.ok(added, `Unreviewed new source record ${spec.slug}`);
+    assert.equal(added.semanticContentUnchanged, true, 'Fresh source semantic evidence preserved');
+    assert.deepEqual([spec.grams, spec.cartonUnits, spec.source], [added.publishedFacts.unitWeightGrams, added.publishedFacts.sourceCartonQuantity, added.sourceURL]);
+    assert.deepEqual(spec.packingOptionsGrams ?? null, added.publishedFacts.sourceOfferedPackSizesGrams);
+    assert.deepEqual(spec.gradeOptions ?? null, added.publishedFacts.sourceSeriesVariantsRU);
+    for (const photo of [added.primary, ...added.gallery]) {
+      const local = path.join(root, 'public', photo.suggestedAssetPath);
+      assert.ok(fs.existsSync(local), `Missing approved original ${photo.suggestedAssetPath}`);
+      // A byte comparison with the source evidence also protects against a substituted placeholder.
+      assert.deepEqual(fs.readFileSync(local), fs.readFileSync(path.join(root, '..', photo.localFile)), `Changed approved source photo ${photo.suggestedAssetPath}`);
+    }
+    for (const excluded of added.excludedFromPublicGallery) assert.equal(fs.existsSync(path.join(root, 'public', excluded.suggestedAssetPath)), false, 'Do not publish the wrapper containing unverified health claims');
+  }
   const html = fs.readFileSync(path.join(dist, 'catalog/product', spec.slug, 'index.html'), 'utf8');
   const structured = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([^]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
   const productData = structured.find(item => item['@type'] === 'Product');
   assert.ok(productData, `Missing Product for ${spec.slug}`);
   if (spec.slug === longzhuSlug) {
     assert.equal(Object.hasOwn(productData, 'weight'), false, 'Longzhu has no confirmed single-piece weight');
+  } else if (gabaSlugs.has(spec.slug)) {
+    assert.equal(spec.grams, null, 'Optional GABA pack sizes do not identify one confirmed unit');
+    assert.equal(spec.cartonUnits, null, 'Do not invent a GABA carton count');
+    assert.equal(Object.hasOwn(productData, 'weight'), false, 'Unknown GABA unit weight must be omitted from Product');
+    assert.equal(Object.hasOwn(productData, 'manufacturer'), false, 'No independently confirmed GABA manufacturer');
+    assert.equal((productData.additionalProperty || []).some(value => value.name === 'Год выпуска'), false, 'Do not assign a vintage to an undated GABA tea');
+    assert.ok(html.includes('Фасовка') && html.includes('По согласованию с заказом'), 'Show an actionable unknown packing format');
+    assert.doesNotMatch(html, /(?:undefined|null)\s*(?:г|шт\.)|NaN/, 'No unknown numeric placeholders');
   } else {
     assert.ok(html.includes(spec.grams + ' г') && html.includes(spec.cartonUnits + ' шт.'), `Missing verified measures for ${spec.slug}`);
     assert.equal(productData.weight.value, spec.grams, spec.slug);
@@ -146,7 +193,7 @@ try {
   checks.push('desktop homepage');
   await page.locator('header a[href="/catalog/"]').first().click();
   await page.locator('#tea-search').waitFor();
-  assert.equal(await page.locator('[data-catalog-item]:visible').count(), 42);
+  assert.equal(await page.locator('[data-catalog-item]:visible').count(), sourceProducts.length);
   await page.locator('#tea-search').fill('чЕРный');
   assert.equal(await page.locator('[data-catalog-item]:visible').count(), 1, 'Search normalizes case and ё');
   await page.locator('#tea-type').selectOption('raw');
@@ -173,14 +220,38 @@ try {
   assert.ok(await page.locator('[data-catalog-item]:visible').count() > 0);
   assert.ok(await page.locator('[data-catalog-item]:visible').evaluateAll(items => items.every(i => i.dataset.kind === 'raw' && i.dataset.shape === 'cake')));
   checks.push('catalogue search, combined filters, empty/reset, reload/back and category controls');
-  checks.push('all 42 specifications match captured supplier sources and product pages');
+  checks.push('original42 supplier specifications remain exact; seven approved additions preserve fresh source facts, unknown GABA units and22 original photos');
+  await page.goto('https://puerhdirect.ru/catalog/');
+  await page.locator('#tea-type').selectOption('gaba');
+  const gabaCataloguePaths = await page.locator('[data-catalog-item]:visible a.product-card').evaluateAll(links => links.map(link => link.getAttribute('href')));
+  assert.deepEqual(new Set(gabaCataloguePaths), new Set([...gabaSlugs].map(slug => `/catalog/product/${slug}/`)), 'GABA type filter returns precisely its six reviewed products');
+  assert.ok(await page.locator('[data-catalog-item]:visible').evaluateAll(items => items.every(item => item.dataset.year === undefined && item.dataset.weight === undefined)), 'Undated GABA products have no invented sorting numbers');
+  await page.locator('#tea-shape').selectOption('extract');
+  const extractPath = '/catalog/product/other-tea-gaba-gabachagao/';
+  assert.deepEqual(await page.locator('[data-catalog-item]:visible a.product-card').evaluateAll(links => links.map(link => link.getAttribute('href'))), [extractPath], 'Extract is a separate form, not loose leaf');
+  await page.goto('https://puerhdirect.ru/catalog/gaba-tea/');
+  assert.equal(await page.locator('#tea-type').count(), 0, 'GABA category fixes its type instead of offering irrelevant puerh filters');
+  assert.equal(await page.locator('[data-catalog-item]:visible').count(), gabaSlugs.size);
+  await page.goto('https://puerhdirect.ru' + extractPath);
+  assert.equal(await page.locator('[data-gallery-image]').count(), 3, 'Keep the three approved extract photographs');
+  await page.getByRole('link', { name: 'Уточнить платный образец', exact: true }).click();
+  await page.waitForURL('**/contact/**');
+  await page.waitForFunction(() => document.querySelector('[name="product_sku"]')?.value);
+  assert.equal(await page.locator('[name="product_sku"]').inputValue(), 'other-tea-gaba-gabachagao');
+  assert.match(await page.locator('[name="product_requested"]').inputValue(), /Чайный экстракт ГАБА.*фасовку уточним/);
+  assert.doesNotMatch(await page.locator('[name="product_requested"]').inputValue(), /undefined|null|NaN|\b0 г/);
+  assert.equal(posts.length, 0, 'Browsing a GABA sample inquiry never submits the form');
+  checks.push('GABA six-product discovery, loose/extract separation and paid-sample inquiry preserve unknown unit facts without a POST');
   await page.goto('https://puerhdirect.ru/catalog/');
   const catalogLinks = page.locator('[data-catalog-item]:visible a.product-card');
   const readOrder = () => catalogLinks.evaluateAll(links => links.map(a => a.getAttribute('href')));
   const initialOrder = await readOrder();
-  const knownWeights = new Map(specs.items.filter(spec => spec.slug !== longzhuSlug)
+  const knownWeights = new Map(specs.items.filter(spec => spec.slug !== longzhuSlug && spec.grams !== null)
     .map(spec => [`/catalog/product/${spec.slug}/`, spec.grams]));
-  assert.deepEqual(new Set(initialOrder), new Set([...knownWeights.keys(), longzhuPath]));
+  const unknownWeightOrder = initialOrder.filter(href => !knownWeights.has(href));
+  const knownYears = new Map(sourceProducts.filter(product => product.year !== undefined).map(product => [`/catalog/product/${product.slug}/`, product.year]));
+  assert.deepEqual(new Set(initialOrder), new Set(sourceProducts.map(product => `/catalog/product/${product.slug}/`)));
+  assert.deepEqual(new Set(unknownWeightOrder), new Set([longzhuPath, ...[...gabaSlugs].map(slug => `/catalog/product/${slug}/`)]));
   for (const sorting of ['year-desc', 'year-asc', 'weight-asc', 'weight-desc']) {
     await page.locator('#tea-sort').selectOption(sorting);
     const [key, direction] = sorting.split('-');
@@ -188,10 +259,11 @@ try {
     if (key === 'weight') {
       const knownOrder = initialOrder.filter(href => knownWeights.has(href));
       knownOrder.sort((a, b) => sign * (knownWeights.get(a) - knownWeights.get(b)));
-      assert.deepEqual(await readOrder(), [...knownOrder, longzhuPath], sorting);
+      assert.deepEqual(await readOrder(), [...knownOrder, ...unknownWeightOrder], sorting + ': unknown unit weights stay at the end');
     } else {
-      const years = await page.locator('[data-catalog-item]:visible').evaluateAll(items => items.map(i => Number(i.dataset.year)));
-      assert.deepEqual(years, [...years].sort((a, b) => sign * (a - b)));
+      const knownOrder = initialOrder.filter(href => knownYears.has(href));
+      knownOrder.sort((a, b) => sign * (knownYears.get(a) - knownYears.get(b)));
+      assert.deepEqual(await readOrder(), [...knownOrder, ...initialOrder.filter(href => !knownYears.has(href))], sorting + ': unknown production years stay at the end');
     }
   }
   await page.locator('#tea-type').selectOption('raw');
@@ -231,7 +303,7 @@ try {
   await page.locator('[data-toggle-filters]').click();
   assert.equal(await page.locator('#tea-shape').isVisible(), false);
   await page.locator('[data-reset-filters]').click();
-  assert.equal(await page.locator('[data-catalog-item]:visible').count(), 42);
+  assert.equal(await page.locator('[data-catalog-item]:visible').count(), sourceProducts.length);
   await page.setViewportSize({ width: 1440, height: 1000 });
   checks.push('taste/factory search and mobile progressive filters, first product visibility and state restoration');
   const productPath = '/catalog/product/2024-ripe-puerh-brick-black-pearl-xinwen/';
@@ -309,16 +381,19 @@ try {
   assert.equal(await page.locator('#selected-product-name').textContent(), inquiryLabel);
   // Check the same product identity buyers see in a prefilled inquiry.
   const inquiryCatalogue = JSON.parse(await page.locator('#inquiry-form').getAttribute('data-product-catalog'));
-  assert.equal(inquiryCatalogue.length, 42);
+  assert.equal(inquiryCatalogue.length, sourceProducts.length);
   for (const spec of specs.items) {
     const choice = inquiryCatalogue.find(item => item.slug === spec.slug);
     assert.ok(choice, `Missing inquiry choice ${spec.slug}`);
     if (spec.slug === longzhuSlug) {
       assert.doesNotMatch(choice.name, /500/, 'Unconfirmed weight in Longzhu inquiry');
+    } else if (gabaSlugs.has(spec.slug)) {
+      assert.ok(choice.name.endsWith(' · фасовку уточним'), `Unknown GABA unit is actionable, not zero ${spec.slug}`);
+      assert.doesNotMatch(choice.name, /undefined|null|NaN|\b0 г|Ш[уэ]/, 'GABA inquiry must not invent a vintage/weight or be renamed puerh');
     } else {
       assert.ok(choice.name.endsWith(` · ${spec.grams} г`), `Wrong inquiry weight ${spec.slug}`);
     }
-    assert.ok(choice.name.includes(spec.slug.includes('-raw-') ? 'Шэн Пуэр' : 'Шу Пуэр'), `Wrong inquiry tea type ${spec.slug}`);
+    assert.ok(choice.name.includes(gabaSlugs.has(spec.slug) ? 'ГАБА' : spec.slug.includes('-raw-') ? 'Шэн Пуэр' : 'Шу Пуэр'), `Wrong inquiry tea type ${spec.slug}`);
   }
   await screenshot('inquiry-context-desktop.png');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -461,9 +536,11 @@ try {
   assert.equal(await page.locator('#count').innerText(), '1', 'Filtering preserves selection');
   await page.locator('#sample-search').fill('');
   const boxes = page.locator('.sample-card input');
+  assert.equal(await boxes.count(), sampleSlugsExpected.length, 'Only43 puerh SKUs enter the existing five-sample picker');
+  assert.deepEqual(new Set(await boxes.evaluateAll(inputs => inputs.map(input => input.value))), new Set(sampleSlugsExpected));
   for (let i = 0; i < 4; i++) await boxes.nth(i).check();
   assert.equal(await page.locator('#count').innerText(), '5');
-  assert.equal(await page.locator('.sample-card input:disabled').count(), 37);
+  assert.equal(await page.locator('.sample-card input:disabled').count(), sampleSlugsExpected.length - 5);
   await boxes.nth(0).uncheck();
   assert.equal(await page.locator('.sample-card input:disabled').count(), 0);
   await page.locator('[name="name"]').fill('LOCAL SAMPLE TEST');
@@ -506,8 +583,8 @@ try {
     }
     if (event[2] === 'pd_catalog_filter') {
       assert.ok(['true','false'].includes(event[3].search_used));
-      assert.ok(['all','raw','ripe'].includes(event[3].tea_type));
-      assert.ok(['all','cake','brick','tuocha','longzhu'].includes(event[3].shape));
+      assert.ok(['all','raw','ripe','gaba'].includes(event[3].tea_type));
+      assert.ok(['all','cake','brick','tuocha','longzhu','loose','extract'].includes(event[3].shape));
       assert.ok(['default','year-desc','year-asc','weight-asc','weight-desc'].includes(event[3].sort));
       assert.ok(['search','change','reset','submit'].includes(event[3].filter_action));
       assert.match(event[3].result_count, /^\d+$/);

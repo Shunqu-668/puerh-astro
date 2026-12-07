@@ -2,6 +2,7 @@ import { inquiryPayload } from './inquiry-payload';
 import { currentPurchaseSource, clearPurchaseSource } from './article-source';
 import { trackGoal, type FormError } from './analytics';
 import { createRequestReference } from './request-reference';
+import { importPrivateLabelBrief } from './private-label-handoff';
 
 const initialized = new WeakSet<HTMLFormElement>();
 const sampleStorageKey = 'pdSelectedSamples';
@@ -166,6 +167,7 @@ function setupInquiries() {
       if (label) label.textContent = productName || topic;
     }
     restoreProduct();
+    if (!boxes.length && !params.has('product')) importPrivateLabelBrief(form, topicKey, product);
     form.querySelector('#clear-product')?.addEventListener('click', () => {
       product = '';
       productName = '';

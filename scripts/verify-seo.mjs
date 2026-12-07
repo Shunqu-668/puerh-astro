@@ -36,6 +36,10 @@ check(robotsHeaderRules.every(rule => rule === 'https://puerh-astro.pages.dev/*'
 const seen = { title: new Map(), description: new Map(), canonical: new Map() };
 const inbound = new Map();
 const outgoing = new Map();
+const catalogueSpecs = JSON.parse(fs.readFileSync(path.join(root, 'src/data/catalog-specs.json'), 'utf8')).items;
+const specsBySlug = new Map(catalogueSpecs.map(spec => [spec.slug, spec]));
+const gabaSlugs = new Set(catalogueSpecs.filter(spec => spec.slug.startsWith('other-tea-gaba-')).map(spec => spec.slug));
+const productRoutesExpected = new Set(catalogueSpecs.map(spec => `/catalog/product/${spec.slug}/`));
 for (const file of files) {
   const route = '/' + path.relative(dist, file).replaceAll('\\', '/').replace(/index\.html$/, '');
   const html = fs.readFileSync(file, 'utf8');
@@ -77,16 +81,33 @@ for (const file of files) {
     check(product.offers === undefined && product.aggregateRating === undefined && product.review === undefined, route, 'Unverified price/review introduced');
     check(product.image?.length > 0, route, 'Product image missing');
     const specsHtml = crawlHtml.match(/<dl\b[^>]*class="product-specs"[^>]*>([^]*?)<\/dl>/)?.[1] || '';
-    check(['Вид чая', 'Год выпуска', 'Форма'].every(label => specsHtml.includes(label)), route, 'Visible product specifications missing');
+    const slug = route.split('/').filter(Boolean).at(-1);
+    const spec = specsBySlug.get(slug);
+    check(!!spec, route, 'Product has no reviewed source specification record');
+    check(['Вид чая', 'Форма'].every(label => specsHtml.includes(label)), route, 'Visible product specifications missing');
     if (route === '/catalog/product/2017-raw-puerh-tuocha-bulanglongzhu/') {
+      check(specsHtml.includes('Год выпуска'), route, 'Existing Longzhu vintage must remain visible');
       check(!Object.hasOwn(product, 'weight'), route, 'Longzhu has no verified unit weight');
       const specText = specsHtml.replace(/<[^>]+>/g, ' ');
       check(/каталог/iu.test(specText) && /500\s*г/u.test(specText) && /20\s*шт/u.test(specText) && /уточн/iu.test(specText),
         route, 'Show both supplier figures with their catalogue origin and unconfirmed unit');
       check(!/<dt[^>]*>\s*(?:Вес единицы|В коробке)\s*<\/dt>/iu.test(specsHtml), route, 'Unverified unit or carton figure presented as a confirmed specification');
+    } else if (gabaSlugs.has(slug)) {
+      check(spec?.grams === null && spec?.cartonUnits === null, route, 'GABA packing options must not masquerade as one confirmed unit or carton');
+      check(!Object.hasOwn(product, 'weight') && !Object.hasOwn(product, 'manufacturer'), route, 'Unverified GABA weight/manufacturer introduced');
+      check(!specsHtml.includes('Год выпуска') && !(product.additionalProperty || []).some(item => item.name === 'Год выпуска'), route, 'Undated GABA tea must not acquire a production year');
+      check(!/<dt[^>]*>\s*(?:Вес единицы|В коробке)\s*<\/dt>/iu.test(specsHtml), route, 'Unverified GABA unit/carton presented as a confirmed specification');
+      check(specsHtml.includes('Фасовка') && specsHtml.includes('По согласованию с заказом'), route, 'Unknown GABA packing must give a usable order-confirmation path');
+      check(product.category === 'ГАБА' && crawlHtml.includes('/catalog/gaba-tea/'), route, 'GABA product must retain its category and static purchase path');
+      if (slug.endsWith('gabachagao')) check(specsHtml.includes('Состав и вес кубика') && crawlHtml.includes('Уточним для выбранного варианта до заказа'), route, 'Extract composition and cube mass are still unknown');
     } else {
-      check(product.weight?.value > 0 && product.weight?.unitCode === 'GRM', route, 'Verified product weight missing');
+      check(specsHtml.includes('Год выпуска'), route, 'Existing dated puerh specifications missing');
+      check(product.weight?.value === spec?.grams && product.weight?.value > 0 && product.weight?.unitCode === 'GRM', route, 'Source-verified product weight missing or changed');
       check(['Вес единицы', 'В коробке'].every(label => specsHtml.includes(label)), route, 'Verified unit and carton specifications missing');
+    }
+    if (slug === '2006-ripe-puerh-brick-puerzicha') {
+      check(product.manufacturer === undefined, route, 'Do not merge manufacturer and distributor into an independently verified factory');
+      check(!(product.image || []).some(image => image.endsWith('/2222.jpg')), route, 'Back-wrapper health claims must not be published');
     }
   }
   const faq = nodes.find(n => n['@type'] === 'FAQPage');
@@ -118,6 +139,7 @@ for (const file of files) {
 const sitemapFiles = fs.readdirSync(dist).filter(f => /^sitemap-\d+\.xml$/.test(f));
 const sitemapUrls = sitemapFiles.flatMap(f => [...fs.readFileSync(path.join(dist,f),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>decode(m[1])));
 const indexable = rows.filter(r=>!r.noindex && r.route !== '/404.html');
+check(JSON.stringify(rows.filter(row => row.product).map(row => row.route).sort()) === JSON.stringify([...productRoutesExpected].sort()), 'catalogue', 'Product routes must match the independent reviewed source inventory');
 const depths = new Map([['/',0]]), queue = ['/'];
 for (let i = 0; i < queue.length; i++) {
   for (const target of outgoing.get(queue[i]) || []) {
@@ -140,7 +162,9 @@ for (const category of ['raw-puerh', 'ripe-puerh']) {
   const html = fs.readFileSync(path.join(dist,'catalog',category,'index.html'),'utf8');
   check(html.includes('id="buying-guide"') && html.includes('/blog/shu-i-shen-puer-raznica/') && html.includes('/faq/#minimum-order'), category, 'Static category guidance or source links missing');
 }
-const report = {date:new Date().toISOString(),mode:baseline?'before':'after',pages:rows.length,indexable:indexable.length,products:rows.filter(r=>r.product).length,articles:rows.filter(r=>r.article).length,sitemapUrls:sitemapUrls.length,issues,warnings,limitations:['Local validation only: no live indexing or ranking verification','42 inquiry-only products have no price/reviews and are not eligible for Google Product rich snippets on this basis','Existing verification and Metrica IDs require account ownership confirmation'],rows};
+const gabaCategoryHtml = fs.readFileSync(path.join(dist, 'catalog/gaba-tea/index.html'), 'utf8');
+check([...gabaSlugs].every(slug => gabaCategoryHtml.includes(`/catalog/product/${slug}/`)) && gabaCategoryHtml.includes('/catalog/other-tea/') && gabaCategoryHtml.includes('/contact/?topic=other-tea#inquiry-form'), 'gaba-tea', 'All reviewed GABA products need static category discovery and a relevant inquiry entry');
+const report = {date:new Date().toISOString(),mode:baseline?'before':'after',pages:rows.length,indexable:indexable.length,products:rows.filter(r=>r.product).length,articles:rows.filter(r=>r.article).length,sitemapUrls:sitemapUrls.length,issues,warnings,limitations:['Local validation only: no live indexing or ranking verification',`${catalogueSpecs.length} inquiry-only products have no price/reviews and are not eligible for Google Product rich snippets on this basis`,'Existing verification and Metrica IDs require account ownership confirmation'],rows};
 fs.mkdirSync(path.join(root,'artifacts'), {recursive:true});
 fs.writeFileSync(path.join(root,'artifacts',baseline?'seo-before.json':'seo-verification.json'),JSON.stringify(report,null,2));
 console.log(JSON.stringify({...report,rows:undefined,issues:issues.slice(0,15)},null,2));

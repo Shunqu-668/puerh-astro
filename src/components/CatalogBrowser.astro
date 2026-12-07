@@ -4,8 +4,10 @@ import SelectionHelp from './SelectionHelp.astro';
 import { type Product, typeLabels, shapeLabels } from '../data/products';
 import { catalogSpecs } from '../data/catalog-specs';
 import { teaProfiles } from '../data/tea-profiles';
-interface Props { products: Product[]; fixedType?: 'raw' | 'ripe'; }
+interface Props { products: Product[]; fixedType?: Product['type']; }
 const { products, fixedType } = Astro.props;
+const availableTypes = [...new Set(products.map(product => product.type))];
+const availableShapes = [...new Set(products.map(product => product.shape))];
 ---
 <div data-catalog-browser>
   <form class="catalog-controls" role="search" hidden>
@@ -16,12 +18,12 @@ const { products, fixedType } = Astro.props;
     <div id="tea-filter-kind" class="catalog-filter-field" hidden={!!fixedType}>
     {!fixedType && <>
       <label for="tea-type" class="form-label">Вид</label>
-      <select id="tea-type" name="type" class="form-input"><option value="">Все виды</option><option value="ripe">Шу пуэр</option><option value="raw">Шэн пуэр</option></select>
+      <select id="tea-type" name="type" class="form-input"><option value="">Все виды</option>{availableTypes.map(type => <option value={type}>{typeLabels[type].ru}</option>)}</select>
     </>}
     </div>
     <div id="tea-filter-shape" class="catalog-filter-field">
       <label for="tea-shape" class="form-label">Форма</label>
-      <select id="tea-shape" name="shape" class="form-input"><option value="">Все формы</option><option value="cake">Блин</option><option value="brick">Кирпич</option><option value="tuocha">Точа</option>{products.some(p => p.shape === 'longzhu') && <option value="longzhu">Лунчжу</option>}</select>
+      <select id="tea-shape" name="shape" class="form-input"><option value="">Все формы</option>{availableShapes.map(shape => <option value={shape}>{shapeLabels[shape].ru}</option>)}</select>
     </div>
   </form>
   <div class="catalog-results-bar">
@@ -39,7 +41,7 @@ const { products, fixedType } = Astro.props;
     </div>
   </div>
   <div class="catalog-grid">
-    {products.map(p => <div data-catalog-item data-year={p.year} data-weight={p.unitWeightUnconfirmed ? undefined : catalogSpecs.get(p.slug)!.grams} data-kind={p.type} data-shape={p.shape} data-search={`${p.nameRu} ${p.nameEn} ${p.year} ${typeLabels[p.type].ru} ${shapeLabels[p.shape].ru} ${p.unitWeightUnconfirmed ? '' : catalogSpecs.get(p.slug)!.grams} ${teaProfiles[p.slug].maker || ''} ${teaProfiles[p.slug].notes.join(' ')} ${teaProfiles[p.slug].occasion}`}>
+    {products.map(p => <div data-catalog-item data-year={p.year} data-weight={p.unitWeightUnconfirmed ? undefined : catalogSpecs.get(p.slug)!.grams ?? undefined} data-kind={p.type} data-shape={p.shape} data-search={[p.nameRu, p.nameEn, p.year, typeLabels[p.type].ru, shapeLabels[p.shape].ru, p.unitWeightUnconfirmed ? undefined : catalogSpecs.get(p.slug)!.grams, ...(catalogSpecs.get(p.slug)!.packingOptionsGrams || []), ...(catalogSpecs.get(p.slug)!.gradeOptions || []), teaProfiles[p.slug].maker, ...teaProfiles[p.slug].notes, teaProfiles[p.slug].occasion].filter(value => value !== undefined && value !== null).join(' ')}>
       <ProductCard product={p} />
     </div>)}
   </div>
@@ -49,7 +51,7 @@ const { products, fixedType } = Astro.props;
     <a href="/contact/?topic=tea-selection#inquiry-form">Спросить о чае, которого нет в каталоге →</a>
   </div>
 </div>
-<SelectionHelp />
+<SelectionHelp type={fixedType} />
 <script>
   import '../scripts/catalog';
 </script>

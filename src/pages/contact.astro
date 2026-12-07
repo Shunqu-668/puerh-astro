@@ -55,6 +55,16 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
         </div>
         <div>
           <label for="contact-message" class="form-label">Что вас интересует? <span>Необязательно</span></label>
+          <div class="brief-import ym-disable-keys ym-hide-content" data-private-label-brief hidden>
+            <p data-brief-status role="status"></p>
+            <div data-brief-pending hidden>
+              <label for="brief-preview" class="form-label">Описание из конструктора</label>
+              <textarea id="brief-preview" data-brief-preview readonly rows="7" class="ym-disable-keys ym-hide-content form-input" aria-describedby="brief-preview-help"></textarea>
+              <p id="brief-preview-help">Текст можно выделить и скопировать. Добавление сохранит уже написанный запрос.</p>
+              <div class="brief-actions"><button type="button" data-brief-append>Добавить к запросу</button><button type="button" data-brief-dismiss>Оставить только мой текст</button></div>
+              <p data-brief-error role="alert" hidden></p>
+            </div>
+          </div>
           <textarea id="contact-message" name="message" maxlength="2000" rows="3" class="ym-disable-keys ym-hide-content form-input"
             placeholder="Какой чай вы ищете, сколько нужно и где хотите его получить?"></textarea>
         </div>
@@ -80,6 +90,7 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
         <div class="contact-other">
           <a href="https://vk.ru/im/convo/-242419151" target="_blank" rel="noopener noreferrer">Сообщения сообщества VK ↗</a>
           <a href="https://wa.me/8613728005309" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+          <a href="https://max.ru/u/f9LHodD0cOLCIpoBKS7Eh4bRaIaNE76EIMNwy_CoeY-jFXlNCXe-KqfmLSo" target="_blank" rel="noopener noreferrer">MAX ↗</a>
           <span>WeChat: puerhdirect</span>
         </div>
       </aside>
@@ -127,6 +138,12 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
   .selected-product button { min-width: 44px; min-height: 44px; border: 1px solid #34373c; border-radius: 4px; font-size: 1.3rem; cursor: pointer; }
   .contact-status { font-size: .8rem; line-height: 1.6; padding: 14px; border-radius: 4px; overflow-wrap: anywhere; }
   .contact-status a { text-decoration: underline; }
+  .brief-import { border: 1px solid #34373c; border-radius: 4px; padding: 12px 14px; margin-bottom: 16px; color: #c9cdd3; font-size: .8rem; line-height: 1.65; }
+  .brief-import label { margin-top: 12px; }
+  .brief-import textarea { font-size: .8rem; margin: 8px 0; }
+  .brief-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
+  .brief-actions button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; text-align: left; color: #e8ad73; }
+  [data-brief-error] { color: #ffb5b5; margin-top: 10px; }
   .contact-preview { background: #30251e; color: #e8ad73; }
   .contact-success { background: #173127; color: #9be0b3; }
   .contact-error { background: #371e24; color: #ffb5b5; }

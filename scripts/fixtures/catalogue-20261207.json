@@ -1,0 +1,972 @@
+{
+  "baseCommit": "3b7d7d3267c65a0929657fc739b0d654da98d2ef",
+  "baselineProducts": [
+    {
+      "year": 1996,
+      "type": "ripe",
+      "shape": "tuocha",
+      "slug": "1996-ripe-puerh-tuocha-yiwulaoshuqingua",
+      "nameRu": "Иу Лаошу Цингуа",
+      "nameEn": "Yiwu Laoshu Qingua",
+      "origin": "Yiwu",
+      "treeAge": "gushu"
+    },
+    {
+      "year": 2004,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2004-raw-puerh-cake-banzhangshengtai",
+      "nameRu": "Баньчжан Шэнтай",
+      "nameEn": "Banzhang Shengtai",
+      "origin": "Banzhang",
+      "treeAge": "gushu"
+    },
+    {
+      "year": 2005,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2005-raw-puerh-cake-laochendecha",
+      "nameRu": "Лао Чэнь Дэ Ча",
+      "nameEn": "Lao Chen De Cha",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2006,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2006-ripe-puerh-brick-laochatou",
+      "nameRu": "Лао Ча Тоу",
+      "nameEn": "Lao Cha Tou",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2009,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2009-ripe-puerh-brick-gongtinggongzhuan",
+      "nameRu": "Гунтин Гунчжуань",
+      "nameEn": "Gongting Gongzhuan",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2009,
+      "type": "ripe",
+      "shape": "tuocha",
+      "slug": "2009-ripe-puerh-tuocha-longfengchengxiang",
+      "nameRu": "Лунфэн Чэнсян",
+      "nameEn": "Longfeng Chengxiang",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2011,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2011-ripe-puerh-brick-gongtingchazhuan-xiongfeng",
+      "nameRu": "Гунтин Чачжуань Сюнфэн",
+      "nameEn": "Gongting Chazhuan Xiongfeng",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2012,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2012-ripe-puerh-brick-ginseng",
+      "nameRu": "Женьшеневый Кирпич",
+      "nameEn": "Ginseng Brick",
+      "origin": "Yongde"
+    },
+    {
+      "year": 2012,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2012-ripe-puerh-brick-jinzhenbailian",
+      "nameRu": "Цзиньчжэнь Байлянь",
+      "nameEn": "Jinzhen Bailian",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2012,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2012-ripe-puerh-cake-bandaogongcha",
+      "nameRu": "Биндао Гунтин Гунча",
+      "nameEn": "Bingdao Gongting Gongcha",
+      "origin": "Bingdao",
+      "heroPhoto": "/images/product-details/2012-ripe-puerh-cake-bandaogongcha/01f54690380b7fdc.jpg"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2013-ripe-puerh-brick-banzhanggushu-yongfa",
+      "nameRu": "Баньчжан Гушу Юнфа",
+      "nameEn": "Banzhang Gushu Yongfa",
+      "origin": "Banzhang",
+      "treeAge": "gushu"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2013-ripe-puerh-brick-bingdao-yongfa",
+      "nameRu": "Биндао Юнфа",
+      "nameEn": "Bingdao Yongfa",
+      "origin": "Bingdao",
+      "treeAge": "gushu"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2013-ripe-puerh-brick-jujube-yongfa",
+      "nameRu": "Ююба Юнфа",
+      "nameEn": "Jujube Yongfa",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2013-ripe-puerh-brick-overlord-gold-yongfa",
+      "nameRu": "Оверлорд Голд Юнфа",
+      "nameEn": "Overlord Gold Yongfa",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2013-ripe-puerh-cake-chenxianggongting",
+      "nameRu": "Чэньсян Гунтин",
+      "nameEn": "Chenxiang Gongting",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2013-ripe-puerh-cake-chenxiangyiwuyuancha-yongfa",
+      "nameRu": "Чэньсян Иу Юаньча Юнфа",
+      "nameEn": "Chenxiang Yiwu Yuancha Yongfa",
+      "origin": "Yiwu"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2013-ripe-puerh-cake-jinyagongbing-yongfa",
+      "nameRu": "Цзинья Гунбин Юнфа",
+      "nameEn": "Jinya Gongbing Yongfa",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2013-ripe-puerh-cake-zhangxianggucha-yongfa",
+      "nameRu": "Чжансян Гуча Юнфа",
+      "nameEn": "Zhangxiang Gucha Yongfa",
+      "origin": "Lincang",
+      "treeAge": "gushu"
+    },
+    {
+      "year": 2013,
+      "type": "ripe",
+      "shape": "tuocha",
+      "slug": "2013-ripe-puerh-tuocha-yongdegushutuocha",
+      "nameRu": "Юн Дэ Гушу Точа",
+      "nameEn": "Yong De Gushu Tuocha",
+      "origin": "Yongde",
+      "treeAge": "gushu"
+    },
+    {
+      "year": 2014,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2014-ripe-puerh-cake-gongtinggongpin-tianming",
+      "nameRu": "Гунтин Гунпинь Тяньмин",
+      "nameEn": "Gongting Gongpin Tianming",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2016,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2016-ripe-puerh-cake-chenyunchenpi-fuguiyuan",
+      "nameRu": "Чэньюнь Чэньпи Фугуйюань",
+      "nameEn": "Chenyun Chenpi Fuguiyuan",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2017,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2017-raw-puerh-cake-bingdaogushu",
+      "nameRu": "Биндао Гушу",
+      "nameEn": "Bingdao Gushu",
+      "origin": "Bingdao",
+      "treeAge": "gushu",
+      "imgFile": "2017-raw-puerh-cake-bingdaogushu-0.jpg"
+    },
+    {
+      "year": 2017,
+      "type": "raw",
+      "shape": "longzhu",
+      "slug": "2017-raw-puerh-tuocha-bulanglongzhu",
+      "nameRu": "Булан Лунчжу",
+      "nameEn": "Bulang Longzhu",
+      "origin": "Bulang",
+      "treeAge": "gushu",
+      "unitWeightUnconfirmed": true,
+      "heroPhoto": "/images/product-details/2017-raw-puerh-tuocha-bulanglongzhu/334857f7fdf3ab0b.jpg"
+    },
+    {
+      "year": 2017,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2017-ripe-puerh-cake-xiongfeng7571-xiongfeng",
+      "nameRu": "Сюнфэн 7571",
+      "nameEn": "Xiongfeng 7571",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2017,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2017-ripe-puerh-cake-xiongfengzhencanggongpin-xiongfeng",
+      "nameRu": "Сюнфэн Чжэньцан Гунпинь",
+      "nameEn": "Xiongfeng Zhencang Gongpin",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2018,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2018-raw-puerh-cake-bulangchunyun",
+      "nameRu": "Булан Чуньюнь",
+      "nameEn": "Bulang Chunyun",
+      "origin": "Bulang",
+      "treeAge": "arbor"
+    },
+    {
+      "year": 2018,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2018-raw-puerh-cake-yiwu",
+      "nameRu": "Иу",
+      "nameEn": "Yiwu",
+      "origin": "Yiwu",
+      "treeAge": "arbor"
+    },
+    {
+      "year": 2019,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2019-ripe-puerh-brick-laochatou-yongfeng",
+      "nameRu": "Лао Ча Тоу Юнфэн",
+      "nameEn": "Lao Cha Tou Yongfeng",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2020,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2020-raw-puerh-cake-banzhang",
+      "nameRu": "Баньчжан",
+      "nameEn": "Banzhang",
+      "origin": "Banzhang",
+      "treeAge": "arbor"
+    },
+    {
+      "year": 2020,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2020-raw-puerh-cake-bulang",
+      "nameRu": "Булан",
+      "nameEn": "Bulang",
+      "origin": "Bulang",
+      "treeAge": "arbor",
+      "imgFile": "1.jpg"
+    },
+    {
+      "year": 2022,
+      "type": "raw",
+      "shape": "brick",
+      "slug": "2022-raw-puerh-brick-banzhang",
+      "nameRu": "Баньчжан Чжуань",
+      "nameEn": "Banzhang Brick",
+      "origin": "Banzhang",
+      "treeAge": "arbor"
+    },
+    {
+      "year": 2022,
+      "type": "raw",
+      "shape": "brick",
+      "slug": "2022-raw-puerh-brick-yiwujinzhuan",
+      "nameRu": "Иу Цзиньчжуань",
+      "nameEn": "Yiwu Jinzhuan",
+      "origin": "Yiwu",
+      "treeAge": "arbor"
+    },
+    {
+      "year": 2022,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2022-ripe-puerh-brick-gongtingchazhuan-fuguiyuan",
+      "nameRu": "Гунтин Чачжуань Фугуйюань",
+      "nameEn": "Gongting Chazhuan Fuguiyuan",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2022,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan",
+      "nameRu": "Гунтин Чачжуань (коробка)",
+      "nameEn": "Gongting Chazhuan Box",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2023,
+      "type": "raw",
+      "shape": "cake",
+      "slug": "2023-raw-puerh-cake-niuqichongtian",
+      "nameRu": "Нюци Чунтянь",
+      "nameEn": "Niuqi Chongtian",
+      "origin": "Yiwu",
+      "treeAge": "gushu",
+      "imgFile": "1.jpg"
+    },
+    {
+      "year": 2023,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2023-ripe-puerh-cake-bulangjinya",
+      "nameRu": "Булан Цзинья",
+      "nameEn": "Bulang Jinya",
+      "origin": "Bulang"
+    },
+    {
+      "year": 2023,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2023-ripe-puerh-cake-gongtingbing",
+      "nameRu": "Гунтин Бин",
+      "nameEn": "Gongting Bing",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2024,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2024-ripe-puerh-brick-black-pearl-xinwen",
+      "nameRu": "Чёрный Жемчуг Синьвэнь",
+      "nameEn": "Black Pearl Xinwen",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2024,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2024-ripe-puerh-brick-gongting-xinwen",
+      "nameRu": "Гунтин Синьвэнь",
+      "nameEn": "Gongting Xinwen",
+      "origin": "Menghai"
+    },
+    {
+      "year": 2024,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2024-ripe-puerh-brick-panda-xinwen",
+      "nameRu": "Панда Синьвэнь",
+      "nameEn": "Panda Xinwen",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2024,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2024-ripe-puerh-cake-pandabing",
+      "nameRu": "Панда Бин",
+      "nameEn": "Panda Bing",
+      "origin": "Lincang"
+    },
+    {
+      "year": 2025,
+      "type": "ripe",
+      "shape": "cake",
+      "slug": "2025-ripe-puerh-cake-niutoubing",
+      "nameRu": "Нютоу Бин",
+      "nameEn": "Niutou Bing",
+      "origin": "Menghai"
+    }
+  ],
+  "baselineSpecs": [
+    {
+      "slug": "2004-raw-puerh-cake-banzhangshengtai",
+      "grams": 357,
+      "cartonUnits": 84,
+      "source": "https://puerhdirect.com/catalog/2004-raw-puerh-cake-banzhangshengtai/",
+      "sourceDate": "2026-09-10T09:39:51.656Z"
+    },
+    {
+      "slug": "1996-ripe-puerh-tuocha-yiwulaoshuqingua",
+      "grams": 500,
+      "cartonUnits": 32,
+      "source": "https://puerhdirect.com/catalog/1996-ripe-puerh-tuocha-yiwulaoshuqingua/",
+      "sourceDate": "2026-09-10T09:39:51.682Z"
+    },
+    {
+      "slug": "2005-raw-puerh-cake-laochendecha",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2005-raw-puerh-cake-laochendecha/",
+      "sourceDate": "2026-09-10T09:39:52.124Z"
+    },
+    {
+      "slug": "2006-ripe-puerh-brick-laochatou",
+      "grams": 500,
+      "cartonUnits": 41,
+      "source": "https://puerhdirect.com/catalog/2006-ripe-puerh-brick-laochatou/",
+      "sourceDate": "2026-09-10T09:39:52.135Z"
+    },
+    {
+      "slug": "2009-ripe-puerh-brick-gongtinggongzhuan",
+      "grams": 250,
+      "cartonUnits": 100,
+      "source": "https://puerhdirect.com/catalog/2009-ripe-puerh-brick-gongtinggongzhuan/",
+      "sourceDate": "2026-09-10T09:39:52.141Z"
+    },
+    {
+      "slug": "2012-ripe-puerh-brick-ginseng",
+      "grams": 500,
+      "cartonUnits": 36,
+      "source": "https://puerhdirect.com/catalog/2012-ripe-puerh-brick-ginseng/",
+      "sourceDate": "2026-09-10T09:39:52.644Z"
+    },
+    {
+      "slug": "2011-ripe-puerh-brick-gongtingchazhuan-xiongfeng",
+      "grams": 250,
+      "cartonUnits": 100,
+      "source": "https://puerhdirect.com/catalog/2011-ripe-puerh-brick-gongtingchazhuan-xiongfeng/",
+      "sourceDate": "2026-09-10T09:39:52.647Z"
+    },
+    {
+      "slug": "2009-ripe-puerh-tuocha-longfengchengxiang",
+      "grams": 250,
+      "cartonUnits": 60,
+      "source": "https://puerhdirect.com/catalog/2009-ripe-puerh-tuocha-longfengchengxiang/",
+      "sourceDate": "2026-09-10T09:39:52.655Z"
+    },
+    {
+      "slug": "2012-ripe-puerh-cake-bandaogongcha",
+      "grams": 400,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2012-ripe-puerh-cake-bandaogongcha/",
+      "sourceDate": "2026-09-10T09:39:53.100Z"
+    },
+    {
+      "slug": "2012-ripe-puerh-brick-jinzhenbailian",
+      "grams": 200,
+      "cartonUnits": 80,
+      "source": "https://puerhdirect.com/catalog/2012-ripe-puerh-brick-jinzhenbailian/",
+      "sourceDate": "2026-09-10T09:39:53.101Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-brick-banzhanggushu-yongfa",
+      "grams": 250,
+      "cartonUnits": 108,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-brick-banzhanggushu-yongfa/",
+      "sourceDate": "2026-09-10T09:39:53.102Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-brick-overlord-gold-yongfa",
+      "grams": 250,
+      "cartonUnits": 120,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-brick-overlord-gold-yongfa/",
+      "sourceDate": "2026-09-10T09:39:53.540Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-brick-jujube-yongfa",
+      "grams": 250,
+      "cartonUnits": 120,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-brick-jujube-yongfa/",
+      "sourceDate": "2026-09-10T09:39:53.551Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-brick-bingdao-yongfa",
+      "grams": 250,
+      "cartonUnits": 120,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-brick-bingdao-yongfa/",
+      "sourceDate": "2026-09-10T09:39:53.552Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-cake-jinyagongbing-yongfa",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-cake-jinyagongbing-yongfa/",
+      "sourceDate": "2026-09-10T09:39:53.996Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-cake-chenxiangyiwuyuancha-yongfa",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-cake-chenxiangyiwuyuancha-yongfa/",
+      "sourceDate": "2026-09-10T09:39:54.012Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-cake-chenxianggongting",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-cake-chenxianggongting/",
+      "sourceDate": "2026-09-10T09:39:54.016Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-tuocha-yongdegushutuocha",
+      "grams": 100,
+      "cartonUnits": 280,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-tuocha-yongdegushutuocha/",
+      "sourceDate": "2026-09-10T09:39:54.464Z"
+    },
+    {
+      "slug": "2013-ripe-puerh-cake-zhangxianggucha-yongfa",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2013-ripe-puerh-cake-zhangxianggucha-yongfa/",
+      "sourceDate": "2026-09-10T09:39:54.465Z"
+    },
+    {
+      "slug": "2014-ripe-puerh-cake-gongtinggongpin-tianming",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2014-ripe-puerh-cake-gongtinggongpin-tianming/",
+      "sourceDate": "2026-09-10T09:39:54.483Z"
+    },
+    {
+      "slug": "2017-raw-puerh-tuocha-bulanglongzhu",
+      "grams": 500,
+      "cartonUnits": 20,
+      "source": "https://puerhdirect.com/catalog/2017-raw-puerh-tuocha-bulanglongzhu/",
+      "sourceDate": "2026-09-10T09:39:54.905Z"
+    },
+    {
+      "slug": "2017-raw-puerh-cake-bingdaogushu",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2017-raw-puerh-cake-bingdaogushu/",
+      "sourceDate": "2026-09-10T09:39:54.928Z"
+    },
+    {
+      "slug": "2016-ripe-puerh-cake-chenyunchenpi-fuguiyuan",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2016-ripe-puerh-cake-chenyunchenpi-fuguiyuan/",
+      "sourceDate": "2026-09-10T09:39:54.940Z"
+    },
+    {
+      "slug": "2017-ripe-puerh-cake-xiongfengzhencanggongpin-xiongfeng",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2017-ripe-puerh-cake-xiongfengzhencanggongpin-xiongfeng/",
+      "sourceDate": "2026-09-10T09:39:55.364Z"
+    },
+    {
+      "slug": "2018-raw-puerh-cake-bulangchunyun",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2018-raw-puerh-cake-bulangchunyun/",
+      "sourceDate": "2026-09-10T09:39:55.384Z"
+    },
+    {
+      "slug": "2017-ripe-puerh-cake-xiongfeng7571-xiongfeng",
+      "grams": 357,
+      "cartonUnits": 42,
+      "source": "https://puerhdirect.com/catalog/2017-ripe-puerh-cake-xiongfeng7571-xiongfeng/",
+      "sourceDate": "2026-09-10T09:39:55.399Z"
+    },
+    {
+      "slug": "2019-ripe-puerh-brick-laochatou-yongfeng",
+      "grams": 250,
+      "cartonUnits": 60,
+      "source": "https://puerhdirect.com/catalog/2019-ripe-puerh-brick-laochatou-yongfeng/",
+      "sourceDate": "2026-09-10T09:39:55.852Z"
+    },
+    {
+      "slug": "2018-raw-puerh-cake-yiwu",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2018-raw-puerh-cake-yiwu/",
+      "sourceDate": "2026-09-10T09:39:55.872Z"
+    },
+    {
+      "slug": "2020-raw-puerh-cake-banzhang",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2020-raw-puerh-cake-banzhang/",
+      "sourceDate": "2026-09-10T09:39:56.151Z"
+    },
+    {
+      "slug": "2022-raw-puerh-brick-banzhang",
+      "grams": 250,
+      "cartonUnits": 120,
+      "source": "https://puerhdirect.com/catalog/2022-raw-puerh-brick-banzhang/",
+      "sourceDate": "2026-09-10T09:39:56.571Z"
+    },
+    {
+      "slug": "2020-raw-puerh-cake-bulang",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2020-raw-puerh-cake-bulang/",
+      "sourceDate": "2026-09-10T09:39:56.581Z"
+    },
+    {
+      "slug": "2022-raw-puerh-brick-yiwujinzhuan",
+      "grams": 250,
+      "cartonUnits": 100,
+      "source": "https://puerhdirect.com/catalog/2022-raw-puerh-brick-yiwujinzhuan/",
+      "sourceDate": "2026-09-10T09:39:56.587Z"
+    },
+    {
+      "slug": "2022-ripe-puerh-brick-gongtingchazhuan-fuguiyuan",
+      "grams": 250,
+      "cartonUnits": 100,
+      "source": "https://puerhdirect.com/catalog/2022-ripe-puerh-brick-gongtingchazhuan-fuguiyuan/",
+      "sourceDate": "2026-09-10T09:39:57.049Z"
+    },
+    {
+      "slug": "2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan",
+      "grams": 250,
+      "cartonUnits": 100,
+      "source": "https://puerhdirect.com/catalog/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/",
+      "sourceDate": "2026-09-10T09:39:57.065Z"
+    },
+    {
+      "slug": "2023-raw-puerh-cake-niuqichongtian",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2023-raw-puerh-cake-niuqichongtian/",
+      "sourceDate": "2026-09-10T09:39:57.067Z"
+    },
+    {
+      "slug": "2023-ripe-puerh-cake-bulangjinya",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2023-ripe-puerh-cake-bulangjinya/",
+      "sourceDate": "2026-09-10T09:39:57.510Z"
+    },
+    {
+      "slug": "2024-ripe-puerh-brick-black-pearl-xinwen",
+      "grams": 250,
+      "cartonUnits": 60,
+      "source": "https://puerhdirect.com/catalog/2024-ripe-puerh-brick-black-pearl-xinwen/",
+      "sourceDate": "2026-09-10T09:39:57.518Z"
+    },
+    {
+      "slug": "2023-ripe-puerh-cake-gongtingbing",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2023-ripe-puerh-cake-gongtingbing/",
+      "sourceDate": "2026-09-10T09:39:57.529Z"
+    },
+    {
+      "slug": "2024-ripe-puerh-cake-pandabing",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2024-ripe-puerh-cake-pandabing/",
+      "sourceDate": "2026-09-10T09:39:57.955Z"
+    },
+    {
+      "slug": "2024-ripe-puerh-brick-panda-xinwen",
+      "grams": 250,
+      "cartonUnits": 60,
+      "source": "https://puerhdirect.com/catalog/2024-ripe-puerh-brick-panda-xinwen/",
+      "sourceDate": "2026-09-10T09:39:57.972Z"
+    },
+    {
+      "slug": "2024-ripe-puerh-brick-gongting-xinwen",
+      "grams": 250,
+      "cartonUnits": 78,
+      "source": "https://puerhdirect.com/catalog/2024-ripe-puerh-brick-gongting-xinwen/",
+      "sourceDate": "2026-09-10T09:39:57.998Z"
+    },
+    {
+      "slug": "2025-ripe-puerh-cake-niutoubing",
+      "grams": 357,
+      "cartonUnits": 28,
+      "source": "https://puerhdirect.com/catalog/2025-ripe-puerh-cake-niutoubing/",
+      "sourceDate": "2026-09-10T09:39:58.438Z"
+    }
+  ],
+  "approvedProducts": [
+    {
+      "year": 2006,
+      "type": "ripe",
+      "shape": "brick",
+      "slug": "2006-ripe-puerh-brick-puerzicha",
+      "nameRu": "Пуэр Цзы Ча",
+      "nameEn": "Puer Zi Cha",
+      "heroPhoto": "/images/products/2006-ripe-puerh-brick-puerzicha/2006-ripe-puerh-brick-puerzicha.jpg",
+      "descRu": "Шу пуэр «Пуэр Цзы Ча», в каталоге указан 2006 год. Кирпич 250 г для чайного магазина: уточните доступный выпуск, цену на ваш объём и платный образец."
+    },
+    {
+      "type": "gaba",
+      "shape": "loose",
+      "slug": "other-tea-gaba-jiayewulong",
+      "nameRu": "ГАБА-улун «Цзя Е»",
+      "nameEn": "Jiaye GABA Oolong",
+      "heroPhoto": "/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong.jpg",
+      "descRu": "Рассыпной ГАБА-улун «Цзя Е»: варианты «Коллекционный», «Хайленд» и «Стандарт». Уточните нужный вариант, фасовку, цену и условия платного образца."
+    },
+    {
+      "type": "gaba",
+      "shape": "loose",
+      "slug": "other-tea-gaba-lvbaoshigaba",
+      "nameRu": "ГАБА «Изумруд»",
+      "nameEn": "Emerald GABA Tea",
+      "heroPhoto": "/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba.jpg",
+      "descRu": "Рассыпной ГАБА-чай «Изумруд». В описании указана лёгкая обжарка. Запросите цену на нужный объём, фасовку и условия платного образца перед закупкой."
+    },
+    {
+      "type": "gaba",
+      "shape": "loose",
+      "slug": "other-tea-gaba-lanbaoshigaba",
+      "nameRu": "ГАБА «Сапфир»",
+      "nameEn": "Sapphire GABA Tea",
+      "heroPhoto": "/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba.jpg",
+      "descRu": "Рассыпной ГАБА-чай «Сапфир»: в описании указана лёгкая или средняя обжарка. Уточните предлагаемый вариант, фасовку, цену партии и платный образец."
+    },
+    {
+      "type": "gaba",
+      "shape": "loose",
+      "slug": "other-tea-gaba-hupogaba",
+      "nameRu": "ГАБА «Янтарь»",
+      "nameEn": "Amber GABA Tea",
+      "heroPhoto": "/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba.jpg",
+      "descRu": "Рассыпной ГАБА-чай «Янтарь». В описании указана средняя или умеренно сильная обжарка. Узнайте цену на ваш объём и согласуйте платный образец."
+    },
+    {
+      "type": "gaba",
+      "shape": "loose",
+      "slug": "other-tea-gaba-hongbaoshigaba",
+      "nameRu": "ГАБА «Рубин»",
+      "nameEn": "Ruby GABA Tea",
+      "heroPhoto": "/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba.jpg",
+      "descRu": "Рассыпной ГАБА-чай «Рубин». В описании указана сильная обжарка. Запросите предлагаемый вариант, цену на ваш объём и условия платного образца."
+    },
+    {
+      "type": "gaba",
+      "shape": "extract",
+      "slug": "other-tea-gaba-gabachagao",
+      "nameRu": "Чайный экстракт ГАБА в кубиках",
+      "nameEn": "GABA Tea Extract Cubes",
+      "heroPhoto": "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao.jpg",
+      "descRu": "Чайный экстракт ГАБА в индивидуально обёрнутых кубиках. Перед заказом уточним состав, массу кубика, фасовку, цену и условия платного образца."
+    }
+  ],
+  "approvedSpecs": [
+    {
+      "slug": "2006-ripe-puerh-brick-puerzicha",
+      "grams": 250,
+      "cartonUnits": 96,
+      "source": "https://puerhdirect.com/catalog/2006-ripe-puerh-brick-puerzicha/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-jiayewulong",
+      "grams": null,
+      "cartonUnits": null,
+      "gradeOptions": [
+        "Коллекционный",
+        "Хайленд",
+        "Стандарт"
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-jiayewulong/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-lvbaoshigaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-lvbaoshigaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-lanbaoshigaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-lanbaoshigaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-hupogaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-hupogaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-hongbaoshigaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-hongbaoshigaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-gabachagao",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-gabachagao/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    }
+  ],
+  "installedImages": [
+    {
+      "path": "/images/products/2006-ripe-puerh-brick-puerzicha/2006-ripe-puerh-brick-puerzicha.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/2006-ripe-puerh-brick-puerzicha/2006-ripe-puerh-brick-puerzicha.jpg",
+      "sha256": "42d586014d71ef4a686e86c7339da912440d026a5ae106403e5643887f80239e"
+    },
+    {
+      "path": "/images/products/2006-ripe-puerh-brick-puerzicha/3333.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/2006-ripe-puerh-brick-puerzicha/3333.jpg",
+      "sha256": "876735c662759fa0a308ae5cc1d152b45d166aa013d966a7f0bf13be67bd5982"
+    },
+    {
+      "path": "/images/products/2006-ripe-puerh-brick-puerzicha/4444.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/2006-ripe-puerh-brick-puerzicha/4444.jpg",
+      "sha256": "f66605084ba74b33cd79d2cf976fd1e92bc3ca5903a694ea5042b060b4f72156"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong.jpg",
+      "sha256": "f10d01dc4b21955343b8e29906fcff1c171c79f7821f139d15f3b022ca5dbdec"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong_02.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong_02.jpg",
+      "sha256": "082b94d85b73d228ef4871c976b081007dddf9f72ccfb9fc8fc89f97764fe4cf"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong_03.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong_03.jpg",
+      "sha256": "8189e80548093e5bb4dd431395967862251b9271f83f9ebe5a5f757d000902b6"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong_04.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-jiayewulong/other-tea-gaba-jiayewulong_04.jpg",
+      "sha256": "bf95823ea2ad0fdff09b5237000f7211828b276e7db2dc8018710d586991cee1"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba.jpg",
+      "sha256": "fe5b61410dd733bee9921a9894cc2625ec28e27a7ebcfb58bc85c1841f308b39"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba_02.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba_02.jpg",
+      "sha256": "16d5835e17725f60467f23678102bccb1ee6c062635255506d66a52baa78ab43"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba_03.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba_03.jpg",
+      "sha256": "793cdf0dfbfdde91797f6dbb0ab67572ade0b6a6a24ff07eff68e433dcd4e6ae"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba.jpg",
+      "sha256": "547bb940bc859c60899fdd3d45d83e73057cc0e76199c170c1b34ed5a3db52d7"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba_02.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba_02.jpg",
+      "sha256": "48adea395e23e6e27b9ec4fabce424fb056befc1b0fdcf28f68d293f2f3eb34c"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba_03.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-lanbaoshigaba/other-tea-gaba-lanbaoshigaba_03.jpg",
+      "sha256": "511a5aa4dc0234de8ba133d0890178324c1097c217ddf15fd042ed74b2ed6e82"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba.jpg",
+      "sha256": "188f73defd5eff08be1d6333fd671c15312fd1ef0b4cdb90140052c8d27b2798"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba_02.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba_02.jpg",
+      "sha256": "65b2bdc25523fcbab36b793bfda17d509477f4914212b7035e15df5680a75401"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba_03.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-hupogaba/other-tea-gaba-hupogaba_03.jpg",
+      "sha256": "5a40eed474013fe62b8e1a3cf0f17d8607e9fbb7f3497f2109da7c31ed065eda"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba.jpg",
+      "sha256": "f66d5b0e22367b680df0d65697852f3ac2e5de5ea78e27c3da5af7b0432c6a17"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba_02.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba_02.jpg",
+      "sha256": "df65cc7f4d7e1fdb15870d3c8f4249d03e4a29e6f1e5dd0d7bac53be5ce35274"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba_03.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-hongbaoshigaba/other-tea-gaba-hongbaoshigaba_03.jpg",
+      "sha256": "196b22caf9e0a27c52d17fe267c0f424215c93ac895f2929eae7acaec9cbd323"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao.jpg",
+      "sha256": "dfe0cbc81f3b2fb4355c0f547bf22906c1aeed13933b19eee773077d978fcd3d"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao_02.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao_02.jpg",
+      "sha256": "332670d75424963723afb7d3006affba3f357a999aaf8cde60f4c7f2abe324a2"
+    },
+    {
+      "path": "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao_03.jpg",
+      "sourceURL": "https://puerhdirect.com/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao_03.jpg",
+      "sha256": "62fcaba4a7c73da80c7f83ba8de8dab62aeccc11e28377b91d1cf658664e8fed"
+    }
+  ],
+  "excludedImages": [
+    "/images/products/2006-ripe-puerh-brick-puerzicha/2222.jpg"
+  ]
+}

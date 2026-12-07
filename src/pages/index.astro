@@ -46,6 +46,7 @@ const featured = selection.items.map(item => {
       <p>Выберите направление подбора. Обсудим знакомый сорт или предложим варианты для платной пробы; цену и доступную партию уточним под ваш запрос.</p>
       <nav aria-label="Листовой китайский чай оптом">
         {commercialTeas.map(tea => <a href={`/catalog/${tea.slug}/`}>{tea.name} оптом <span aria-hidden="true">→</span></a>)}
+        <a href="/catalog/gaba-tea/">ГАБА-чай в каталоге <span aria-hidden="true">→</span></a>
         <a href="/catalog/other-tea/">Белый, жасминовый и другой чай <span aria-hidden="true">→</span></a>
       </nav>
     </section>
@@ -53,7 +54,7 @@ const featured = selection.items.map(item => {
       <div class="shell">
         <div class="tea-section-heading">
           <div><h2>Пуэр оптом из нашего каталога</h2></div>
-          <a href="/catalog/" class="tea-link">Все {products.length} позиции <span aria-hidden="true">→</span></a>
+          <a href="/catalog/" class="tea-link">Каталог чая: {products.length} позиций <span aria-hidden="true">→</span></a>
         </div>
         <nav class="tea-category-links" aria-label="Категории чая">
           <a href="/catalog/ripe-puerh/">Шу пуэр</a>

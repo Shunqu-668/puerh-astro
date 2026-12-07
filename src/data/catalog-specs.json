@@ -295,6 +295,99 @@
       "cartonUnits": 28,
       "source": "https://puerhdirect.com/catalog/2025-ripe-puerh-cake-niutoubing/",
       "sourceDate": "2026-09-10T09:39:58.438Z"
+    },
+    {
+      "slug": "2006-ripe-puerh-brick-puerzicha",
+      "grams": 250,
+      "cartonUnits": 96,
+      "source": "https://puerhdirect.com/catalog/2006-ripe-puerh-brick-puerzicha/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-jiayewulong",
+      "grams": null,
+      "cartonUnits": null,
+      "gradeOptions": [
+        "Коллекционный",
+        "Хайленд",
+        "Стандарт"
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-jiayewulong/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-lvbaoshigaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-lvbaoshigaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-lanbaoshigaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-lanbaoshigaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-hupogaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-hupogaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-hongbaoshigaba",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-hongbaoshigaba/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
+    },
+    {
+      "slug": "other-tea-gaba-gabachagao",
+      "grams": null,
+      "cartonUnits": null,
+      "packingOptionsGrams": [
+        50,
+        100,
+        200,
+        500,
+        1000
+      ],
+      "source": "https://puerhdirect.com/catalog/other-tea-gaba-gabachagao/",
+      "sourceDate": "2026-12-07T03:53:40.749914+00:00"
     }
-  ]
+  ],
+  "additionalEvidence": {
+    "checkedOn": "2026-12-07",
+    "source": "Approved same-company catalogue expansion. Unknown unit weights, cartons and years remain unknown. Packing choices are requests to confirm, not stock or minimum orders."
+  }
 }

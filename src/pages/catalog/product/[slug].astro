@@ -5,7 +5,7 @@ import ProductImage from "../../../components/ProductImage.astro";
 import ProductCard from "../../../components/ProductCard.astro";
 import SelectionHelp from "../../../components/SelectionHelp.astro";
 import { catalogSpecs } from "../../../data/catalog-specs";
-import { products, typeLabels, shapeLabels, getProductImg } from "../../../data/products";
+import { products, typeLabels, shapeLabels, getProductImg, productIdentity, productCategoryPath } from "../../../data/products";
 import { teaProfiles } from "../../../data/tea-profiles";
 import { buyerNotes } from '../../../data/buyer-notes';
 import { productEditions } from '../../../data/product-editions';
@@ -21,58 +21,66 @@ const p = products.find(x => x.slug === slug);
 if (!p) return Astro.redirect("/404");
 const spec = catalogSpecs.get(p.slug)!;
 const related = products.filter(item => item.slug !== p.slug && item.type === p.type)
-  .sort((a, b) => Number(b.shape === p.shape) - Number(a.shape === p.shape) || Math.abs(a.year - p.year) - Math.abs(b.year - p.year))
+  .sort((a, b) => Number(b.shape === p.shape) - Number(a.shape === p.shape) || (p.year !== undefined && a.year !== undefined && b.year !== undefined ? Math.abs(a.year - p.year) - Math.abs(b.year - p.year) : 0))
   .slice(0, 4);
 const profile = teaProfiles[p.slug];
 const buying = buyerNotes[p.slug];
 const edition = productEditions[p.slug];
 const displayShape = shapeLabels[p.shape].ru;
-const cartonKg = (spec.grams * spec.cartonUnits / 1000).toLocaleString('ru-RU', {maximumFractionDigits:3});
+const knownUnitWeight = !p.unitWeightUnconfirmed && spec.grams !== null;
+const cartonKg = knownUnitWeight && spec.grams !== null && spec.cartonUnits !== null ? (spec.grams * spec.cartonUnits / 1000).toLocaleString('ru-RU', {maximumFractionDigits:3}) : undefined;
 const productUrl = `/catalog/product/${p.slug}/`;
 const productImg = getProductImg(p);
 const detailImages = (galleryData as Record<string, string[]>)[p.slug] || [];
-const categoryUrl = `/catalog/${p.type === "raw" ? "raw-puerh" : "ripe-puerh"}/`;
-const shortDescription = edition?.description ?? `${p.nameRu}, ${p.year}: ${typeLabels[p.type].ru.toLowerCase()}, ${spec.grams} г. ${profile.summary} Оптовую цену рассчитаем по количеству.`;
-const telegramSpec = p.unitWeightUnconfirmed ? '. Прошу уточнить вес и фасовку.' : `, ${spec.grams} г.`;
-const telegramHref = `https://t.me/sqvivi777?text=${encodeURIComponent(`Здравствуйте! Интересует ${p.nameRu}, ${p.year}${telegramSpec}\nhttps://puerhdirect.ru${productUrl}`)}`;
+const categoryUrl = productCategoryPath(p);
+const identity = productIdentity(p);
+const isGaba = p.type === 'gaba';
+const inquiryHref = `/contact/?product=${encodeURIComponent(p.slug)}&tea=${encodeURIComponent(p.nameRu)}#inquiry-form`;
+const sampleHref = isGaba ? inquiryHref : `/sample/?product=${encodeURIComponent(p.slug)}`;
+const shortDescription = p.descRu ?? edition?.description ?? `${identity}: ${typeLabels[p.type].ru.toLowerCase()}${knownUnitWeight ? `, ${spec.grams} г` : ''}. ${profile.summary} Оптовую цену рассчитаем по количеству.`;
+const telegramSpec = knownUnitWeight ? `, ${spec.grams} г.` : '. Прошу уточнить фасовку и условия платного образца.';
+const telegramHref = `https://t.me/sqvivi777?text=${encodeURIComponent(`Здравствуйте! Интересует ${identity}${telegramSpec}\nhttps://puerhdirect.ru${productUrl}`)}`;
+const breadcrumbItems = [
+  { name: 'PUERH DIRECT', item: 'https://puerhdirect.ru/' },
+  { name: 'Каталог', item: 'https://puerhdirect.ru/catalog/' },
+  ...(isGaba ? [{ name: 'Листовой чай', item: 'https://puerhdirect.ru/catalog/other-tea/' }] : []),
+  { name: typeLabels[p.type].ru, item: `https://puerhdirect.ru${categoryUrl}` },
+  { name: p.nameRu, item: canonicalUrl(productUrl) },
+];
 const breadcrumbSchema = {
   "@context": "https://schema.org", "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "PUERH DIRECT", item: "https://puerhdirect.ru/" },
-    { "@type": "ListItem", position: 2, name: "Каталог", item: "https://puerhdirect.ru/catalog/" },
-    { "@type": "ListItem", position: 3, name: typeLabels[p.type].ru, item: `https://puerhdirect.ru${categoryUrl}` },
-    { "@type": "ListItem", position: 4, name: p.nameRu, item: canonicalUrl(productUrl) },
-  ],
+  itemListElement: breadcrumbItems.map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })),
 };
 const productSchema = {
   "@context": "https://schema.org", "@type": "Product",
   '@id': `${canonicalUrl(productUrl)}#product`,
   url: canonicalUrl(productUrl),
   mainEntityOfPage: { '@id': `${canonicalUrl(productUrl)}#webpage` },
-  name: `${p.year} ${p.nameRu}`,
+  name: identity,
   description: shortDescription,
   image: [...new Set([productImg, ...detailImages])].map(image => `https://puerhdirect.ru${image}`),
   category: typeLabels[p.type].ru,
   ...(profile.maker ? { manufacturer: { '@type': 'Organization', name: profile.maker.split(' · ')[0] } } : {}),
-  ...(p.unitWeightUnconfirmed ? {} : { weight: { '@type': 'QuantitativeValue', value: spec.grams, unitCode: 'GRM' } }),
+  ...(knownUnitWeight ? { weight: { '@type': 'QuantitativeValue', value: spec.grams, unitCode: 'GRM' } } : {}),
   additionalProperty: [
-    { '@type': 'PropertyValue', name: 'Год выпуска', value: p.year },
+    ...(p.year !== undefined ? [{ '@type': 'PropertyValue', name: 'Год выпуска', value: p.year }] : []),
     { '@type': 'PropertyValue', name: 'Форма', value: displayShape },
   ],
 };
 ---
-<Layout title={`${p.nameRu}, ${p.year} — ${typeLabels[p.type].ru} оптом`}
+<Layout title={isGaba ? `${identity} оптом` : `${identity} — ${typeLabels[p.type].ru} оптом`}
   description={shortDescription} ogImage={`https://puerhdirect.ru${productImg}`} canonicalURL={productUrl}>
   <section class="py-8 md:py-12 bg-surface" data-analytics-product={p.slug}>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <nav class="text-sm text-muted mb-8 flex flex-wrap gap-2" aria-label="Хлебные крошки">
         <a href="/catalog/" class="hover:text-acid">Каталог</a><span>/</span>
+        {isGaba && <><a href="/catalog/other-tea/" class="hover:text-acid">Листовой чай</a><span>/</span></>}
         <a href={categoryUrl} class="hover:text-acid">{typeLabels[p.type].ru}</a>
       </nav>
       <div class="product-layout grid md:grid-cols-2 gap-8 lg:gap-12 items-start">
         <div class="product-heading">
           <div class="product-meta mb-5">
-            <span class="text-sm font-bold text-gray-950 bg-acid px-3 py-1">{p.year}</span>
+            {p.year !== undefined && <span class="text-sm font-bold text-gray-950 bg-acid px-3 py-1">{p.year}</span>}
             <span class="text-sm text-soft bg-raised px-3 py-1">{typeLabels[p.type].ru}</span>
             <span class="text-sm text-soft bg-raised px-3 py-1">{displayShape}</span>
           </div>
@@ -84,29 +92,35 @@ const productSchema = {
           <div class="product-character">
             {profile.notes.length > 0 && <ul class="tea-tasting-notes" aria-label="Вкус и аромат">{profile.notes.map(note => <li>{note}</li>)}</ul>}
             <p>{profile.summary}</p>
+            {profile.catalogNote && <p>{profile.catalogNote}</p>}
             {edition?.labelNote && <p>{edition.labelNote}</p>}
           </div>
           <dl class="product-specs">
             <div><dt>Вид чая</dt><dd>{typeLabels[p.type].ru}</dd></div>
-            <div><dt>Год выпуска</dt><dd>{p.year}</dd></div>
+            {p.year !== undefined && <div><dt>Год выпуска</dt><dd>{p.year}</dd></div>}
             <div><dt>Форма</dt><dd>{displayShape}</dd></div>
             {p.unitWeightUnconfirmed ? <>
               <div class="spec-pending"><dt>На какой вес ориентироваться</dt><dd>В каталоге указаны {spec.grams} г и {spec.cartonUnits} шт. Уточним, к какой упаковке относятся эти цифры.</dd></div>
               <div class="spec-pending"><dt>Вес одного шарика</dt><dd>Запросите вес без обёртки и число шариков в упаковке.</dd></div>
             </> : <>
-              <div><dt>Вес единицы</dt><dd>{spec.grams} г</dd></div>
-              <div><dt>В коробке</dt><dd>{spec.cartonUnits} шт.</dd></div>
+              {knownUnitWeight && <div><dt>Вес единицы</dt><dd>{spec.grams} г</dd></div>}
+              {spec.cartonUnits !== null && <div><dt>В коробке</dt><dd>{spec.cartonUnits} шт.</dd></div>}
+              {!knownUnitWeight && <div><dt>Фасовка</dt><dd>По согласованию с заказом</dd></div>}
             </>}
+            {spec.gradeOptions && <div class="spec-pending"><dt>Варианты «Цзя Е»</dt><dd>{spec.gradeOptions.join(' · ')}</dd></div>}
+            {p.shape === 'extract' && <div class="spec-pending"><dt>Состав и вес кубика</dt><dd>Уточним для выбранного варианта до заказа</dd></div>}
           </dl>
-          {!p.unitWeightUnconfirmed && <p class="carton-note">По каталогу в полной коробке {cartonKg} кг чая ({spec.cartonUnits} × {spec.grams} г). Это вес без транспортной упаковки.</p>}
+          {cartonKg !== undefined && <p class="carton-note">По каталогу в полной коробке {cartonKg} кг чая ({spec.cartonUnits} × {spec.grams} г). Это вес без транспортной упаковки, а не минимальный заказ.</p>}
+          {spec.packingOptionsGrams && <p class="carton-note">В каталоге указаны фасовки {spec.packingOptionsGrams.join(', ')} г. Укажите нужную — подтвердим её для вашего заказа. Это варианты упаковки, а не минимальный объём закупки.</p>}
           <div class="product-purchase">
             <h2 class="purchase-title">Цена по запросу</h2>
-            <p>Фиксированного минимального заказа нет. Укажите, сколько чая вам нужно. Мы проверим наличие и рассчитаем оптовую цену на этот объём.</p>
+            <p>{profile.inquiryHint ? 'Фиксированного минимального заказа нет. Цену рассчитаем под ваш заказ.' : 'Фиксированного минимального заказа нет. Укажите, сколько чая вам нужно. Мы проверим наличие и рассчитаем оптовую цену на этот объём.'}</p>
+            {profile.inquiryHint && <p>{profile.inquiryHint}</p>}
             <div class="flex flex-wrap gap-3">
-              <CTAButton href={`/contact/?product=${encodeURIComponent(p.slug)}&tea=${encodeURIComponent(p.nameRu)}#inquiry-form`}>Запросить цену</CTAButton>
-              <a class="inline-flex items-center px-5 py-3 border border-line-strong rounded font-bold text-sm hover:border-acid" href={`/sample/?product=${encodeURIComponent(p.slug)}`}>Выбрать образец</a>
+              <CTAButton href={inquiryHref}>Запросить цену</CTAButton>
+              <a class="inline-flex items-center px-5 py-3 border border-line-strong rounded font-bold text-sm hover:border-acid" href={sampleHref}>{isGaba ? 'Уточнить платный образец' : 'Выбрать образец'}</a>
             </div>
-            <p class="purchase-followup">Этот чай уже будет отмечен в заявке. Если сначала хотите его попробовать, можно запросить платный образец.</p>
+            <p class="purchase-followup">{isGaba ? 'Название чая уже будет в заявке. Напишите, если сначала хотите уточнить состав, фасовку или платный образец.' : 'Этот чай уже будет отмечен в заявке. Если сначала хотите его попробовать, можно запросить платный образец.'}</p>
             <a class="product-direct-chat" href={telegramHref} target="_blank" rel="noopener noreferrer">Спросить об этом чае в Telegram ↗</a>
           </div>
           <dl class="grid grid-cols-2 gap-5 border-t border-line pt-5 text-sm">
@@ -144,7 +158,7 @@ const productSchema = {
         <h2 id="related-heading">Другие варианты</h2>
         <div class="catalog-grid">{related.map(item => <ProductCard product={item} />)}</div>
       </section>
-      <SelectionHelp />
+      <SelectionHelp type={p.type} />
     </div>
   </section>
   <aside class="product-mobile-action" aria-label="Запрос цены на этот чай">

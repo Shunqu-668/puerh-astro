@@ -1,0 +1,68 @@
+---
+import Layout from '../../components/Layout.astro';
+import CoverHero from '../../components/CoverHero.astro';
+import CatalogBrowser from '../../components/CatalogBrowser.astro';
+import CatalogSchema from '../../components/CatalogSchema.astro';
+import CategoryNav from '../../components/CategoryNav.astro';
+import CTAButton from '../../components/CTAButton.astro';
+import { products } from '../../data/products';
+import { jsonLd } from '../../lib/seo';
+
+const gabaProducts = products.filter(product => product.type === 'gaba');
+const inquiryHref = '/contact/?topic=other-tea#inquiry-form';
+const breadcrumbs = {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'PUERH DIRECT', item: 'https://puerhdirect.ru/' },
+    { '@type': 'ListItem', position: 2, name: 'Каталог', item: 'https://puerhdirect.ru/catalog/' },
+    { '@type': 'ListItem', position: 3, name: 'Листовой чай', item: 'https://puerhdirect.ru/catalog/other-tea/' },
+    { '@type': 'ListItem', position: 4, name: 'ГАБА-чай', item: 'https://puerhdirect.ru/catalog/gaba-tea/' },
+  ],
+};
+---
+<Layout title="ГАБА-чай оптом — рассыпной чай и чайный экстракт"
+  description="ГАБА-улун «Цзя Е», серии «Изумруд», «Сапфир», «Янтарь», «Рубин» и чайный экстракт в кубиках. Уточните фасовку, цену партии и платный образец."
+  canonicalURL="/catalog/gaba-tea/"
+  ogImage="https://puerhdirect.ru/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba.jpg">
+  <CatalogSchema products={gabaProducts} path="/catalog/gaba-tea/" />
+  <script type="application/ld+json" set:html={jsonLd(breadcrumbs)}></script>
+  <CoverHero compact titleRu="ГАБА-чай оптом" titleEn="ЛИСТОВОЙ ЧАЙ"
+    subtitleRu="Выберите рассыпной чай для заваривания или экстракт в кубиках. Уточним нужный вариант, фасовку и цену под ваш заказ."
+    bgImage="/images/products/other-tea-gaba-lvbaoshigaba/other-tea-gaba-lvbaoshigaba.jpg" />
+  <section class="catalog-page-content py-12 md:py-16 bg-surface">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="catalog-breadcrumb text-sm text-muted mb-8" aria-label="Хлебные крошки">
+        <a href="/">Главная</a><span class="mx-2">/</span><a href="/catalog/">Каталог</a><span class="mx-2">/</span>
+        <a href="/catalog/other-tea/">Листовой чай</a><span class="mx-2">/</span><span>ГАБА</span>
+      </nav>
+      <CategoryNav />
+      <div class="gaba-intro">
+        <div>
+          <h2>С какого чая начать?</h2>
+          <p>Для чайной карты или продажи на развес посмотрите рассыпные позиции. У «Цзя Е» есть три варианта, а в описаниях четырёх серий — «Изумруд», «Сапфир», «Янтарь» и «Рубин» — указана разная обжарка. Выберите конкретную позицию; условия платного образца согласуем до покупки партии.</p>
+        </div>
+        <div>
+          <h2>Если нужен чайный экстракт</h2>
+          <p>«Ча гао» представлен отдельно: на фото кубики в индивидуальной обёртке. Перед заказом уточним состав, массу кубика, способ приготовления и фасовку. Для такого формата удобно сначала согласовать, как вы собираетесь его подавать или продавать.</p>
+        </div>
+      </div>
+      <CatalogBrowser products={gabaProducts} fixedType="gaba" />
+      <section class="gaba-order" aria-labelledby="gaba-order-title">
+        <h2 id="gaba-order-title">Как получить цену и образец</h2>
+        <p>Для первого запроса достаточно названия чая и примерного объёма. Если уже знаете вес одной пачки и город получения, добавьте их. Для готового чая нет фиксированного минимального заказа: проверим предлагаемый вариант и рассчитаем цену на нужное вам количество.</p>
+        <p>Указанные в карточках фасовки — варианты для согласования с заказом. Стоимость образца и пересылки сообщим отдельно до отправки.</p>
+        <CTAButton href={inquiryHref}>Запросить цену на ГАБА-чай</CTAButton>
+        <a class="gaba-other" href="/catalog/oolong-tea/">Посмотреть улуны →</a>
+      </section>
+    </div>
+  </section>
+</Layout>
+<style>
+  .gaba-intro { display:grid; grid-template-columns:1fr 1fr; gap:32px; margin:28px 0 36px; }
+  .gaba-intro h2,.gaba-order h2 { font-size:clamp(1.25rem,2.5vw,1.65rem); line-height:1.35; font-weight:650; margin-bottom:14px; }
+  .gaba-intro p,.gaba-order p { color:var(--color-muted,#b7bac1); font-size:.94rem; line-height:1.8; }
+  .gaba-order { margin-top:40px; padding-top:32px; border-top:1px solid #34373c; max-width:78ch; }
+  .gaba-order p { margin-bottom:18px; }
+  .gaba-other { display:inline-flex; align-items:center; min-height:44px; color:#e8ad73; margin:10px 0 0 22px; }
+  @media(max-width:767px) { .gaba-intro { grid-template-columns:1fr; gap:24px; margin-bottom:28px; } .gaba-other { display:flex; margin-left:0; } }
+</style>

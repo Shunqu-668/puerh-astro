@@ -5,7 +5,7 @@ export const measuredArticleSlugs = new Set(Object.keys(import.meta.glob('../con
 export const measuredProductSlugs = new Set(products.map(product => product.slug));
 export const measuredCategories = new Set([
   '/catalog/', '/catalog/raw-puerh/', '/catalog/ripe-puerh/', '/catalog/loose-puerh/',
-  '/catalog/teaware/', '/catalog/other-tea/', '/catalog/green-tea/', '/catalog/oolong-tea/', '/catalog/red-tea/',
+  '/catalog/teaware/', '/catalog/other-tea/', '/catalog/green-tea/', '/catalog/oolong-tea/', '/catalog/red-tea/', '/catalog/gaba-tea/',
 ]);
 export const measuredServices = new Set(['/private-label/']);
 
@@ -103,8 +103,8 @@ export function navigationParameters(action: NavigationAction, placement: Naviga
 }
 
 export function catalogFilterParameters(state: CatalogFilterState): Record<string, string> | undefined {
-  if (typeof state.searchUsed !== 'boolean' || !['all', 'raw', 'ripe'].includes(state.teaType) ||
-      !['all', 'cake', 'brick', 'tuocha', 'longzhu'].includes(state.shape) ||
+  if (typeof state.searchUsed !== 'boolean' || !['all', 'raw', 'ripe', 'gaba'].includes(state.teaType) ||
+      !['all', 'cake', 'brick', 'tuocha', 'longzhu', 'loose', 'extract'].includes(state.shape) ||
       !['default', 'year-desc', 'year-asc', 'weight-asc', 'weight-desc'].includes(state.sort) ||
       !['search', 'change', 'reset', 'submit'].includes(state.filterAction) ||
       !Number.isInteger(state.resultCount) || state.resultCount < 0 || state.resultCount > measuredProductSlugs.size) return;

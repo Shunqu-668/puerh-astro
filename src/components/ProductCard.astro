@@ -1,6 +1,6 @@
 ---
 import Picture from './Picture.astro';
-import { catalogSpecs } from '../data/catalog-specs';
+import { productPackingLabel } from '../data/catalog-specs';
 import { teaProfiles } from '../data/tea-profiles';
 import { productAlt } from '../lib/product-alt';
 import { typeLabels, shapeLabels, getProductImg, type Product } from '../data/products';
@@ -13,9 +13,9 @@ const profile = teaProfiles[p.slug];
     <Picture src={getProductImg(p)} fallback={getProductImg(p).replace(/\.webp$/, '.jpg')} alt={productAlt(p)} class="w-full h-full object-cover" loading="lazy" />
   </div>
   <div class="product-card-body">
-    <p class="product-card-kind">{typeLabels[p.type].ru} · {p.year}</p>
+    <p class="product-card-kind">{[typeLabels[p.type].ru, p.year].filter(value => value !== undefined).join(' · ')}</p>
     <div class="product-card-names"><h3>{p.nameRu}</h3><p class="product-card-taste">{profile.notes.slice(0, 2).join(' · ') || profile.occasion}</p></div>
-    <p class="product-card-spec">{shapeLabels[p.shape].ru} · {p.unitWeightUnconfirmed ? 'фасовку уточним' : `${catalogSpecs.get(p.slug)!.grams} г`}</p>
+    <p class="product-card-spec">{shapeLabels[p.shape].ru} · {productPackingLabel(p)}</p>
     <span class="product-card-link">Подробнее <span aria-hidden="true">↗</span></span>
   </div>
 </a>

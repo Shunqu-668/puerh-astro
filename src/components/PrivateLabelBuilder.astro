@@ -1,0 +1,74 @@
+---
+import '../styles/private-label-builder.css';
+const mask = 'plb-input ym-disable-keys ym-hide-content';
+const steps = ['Формат и объём', 'Чай и бюджет', 'Упаковка', 'Макет и материалы', 'Ваш запрос'];
+---
+<section id="constructor" class="info-section private-label-builder" data-private-label-builder aria-labelledby="plb-title">
+  <h2 id="plb-title">Соберите запрос для своей марки</h2>
+  <p class="plb-intro">Пять коротких шагов: от чая до оформления. Неизвестные параметры можно оставить на обсуждение. В конце вы проверите текст и перейдёте к форме связи.</p>
+  <p class="plb-direct"><a class="info-link" href="/contact/?topic=private-label#inquiry-form">Можно сразу написать нам без конструктора →</a></p>
+  <noscript><p class="plb-notice">Конструктор сейчас недоступен. Опишите идею в форме по ссылке выше — готовый макет и точный тираж для первого обращения не нужны.</p></noscript>
+  <div class="plb-app" data-plb-app hidden>
+    <ol class="plb-steps" aria-label="Шаги подготовки запроса">
+      {steps.map((step, index) => <li><button type="button" data-plb-go={index + 1}><span class="plb-step-number" aria-hidden="true">{index + 1}</span>{step}</button></li>)}
+    </ol>
+    <p class="plb-progress" data-plb-progress aria-live="polite">Шаг 1 из 5</p>
+    <div class="plb-workspace">
+      <div class="plb-fields ym-disable-keys ym-hide-content" role="form" aria-labelledby="plb-title">
+        <p class="plb-error" id="plb-validation" data-plb-error role="alert" hidden></p>
+        <fieldset data-plb-step="1">
+          <legend tabindex="-1">Что вы хотите выпустить?</legend>
+          <div class="plb-row">
+            <label>Формат чая<select class={mask} data-plb-field="format"><option value="">Пока не выбрано</option><option value="loose">Листовой чай в пачке</option><option value="cake">Пуэр в обёртке или коробке</option><option value="brick">Плитка или кирпич</option><option value="portion">Лунчжу или другой порционный чай</option><option value="set">Набор из нескольких чаёв</option><option value="other">Другой формат</option></select></label>
+            <label>Если нужен другой формат<input class={mask} data-plb-field="formatNote" type="text" maxlength="70" autocomplete="off" placeholder="Опишите форму или состав набора" /></label>
+          </div>
+          <div class="plb-row">
+            <label>Примерное количество<input class={mask} data-plb-field="quantity" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="Если уже знаете" aria-describedby="plb-quantity-help" /></label>
+            <label>Единица количества<select class={mask} data-plb-field="quantityUnit"><option value="">Пока не определено</option><option value="packs">Упаковок</option><option value="kg">Килограммов чая</option><option value="sets">Наборов</option><option value="portions">Порций</option></select></label>
+          </div>
+          <p id="plb-quantity-help" class="plb-help">У готового чая нет фиксированного минимума заказа. Тираж фасовки и печати уточним для выбранной упаковки.</p>
+        </fieldset>
+        <fieldset data-plb-step="2" hidden>
+          <legend tabindex="-1">Какой чай и для кого?</legend>
+          <label>Чай или ориентир по вкусу<textarea class={mask} data-plb-field="tea" maxlength="150" rows="3" placeholder="Название знакомого чая, шу или шэн, улун, зелёный или красный чай. Если основу ещё выбираете — так и напишите." /></label>
+          <label>Где будете продавать или подавать чай<input class={mask} data-plb-field="buyer" type="text" maxlength="90" autocomplete="off" placeholder="Например: чайный магазин, кафе, подарочные наборы" /></label>
+          <div class="plb-row plb-row-budget">
+            <label>Ваш ориентир по бюджету<input class={mask} data-plb-field="budget" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="Необязательно" aria-describedby="plb-budget-help" /></label>
+            <label>Валюта<select class={mask} data-plb-field="currency"><option value="">Не выбрана</option><option value="RUB">RUB — рубли</option><option value="CNY">CNY — юани</option><option value="USD">USD — доллары</option><option value="EUR">EUR — евро</option></select></label>
+            <label>Бюджет указан<select class={mask} data-plb-field="budgetUnit"><option value="">Уточним в переписке</option><option value="kg">За килограмм чая</option><option value="pack">За готовую упаковку</option><option value="project">На весь проект</option></select></label>
+          </div>
+          <p id="plb-budget-help" class="plb-help">Это ваш ориентир для подбора, а не цена поставщика. Чай, фасовку, печать и доставку рассчитаем после уточнения задачи.</p>
+        </fieldset>
+        <fieldset data-plb-step="3" hidden>
+          <legend tabindex="-1">Как оформить упаковку?</legend>
+          <div class="plb-row">
+            <label>Предпочтительный способ<select class={mask} data-plb-field="packaging"><option value="">Нужен совет</option><option value="label">Готовый пакет с этикеткой</option><option value="print">Печать на пакете</option><option value="wrapper">Обёртка для прессованного чая</option><option value="box">Коробка или набор</option></select></label>
+            <label>Чая в одной упаковке, г<input class={mask} data-plb-field="packWeight" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="Если определились" /></label>
+          </div>
+          <label>Что важно для упаковки<textarea class={mask} data-plb-field="packagingNote" maxlength="120" rows="3" placeholder="Материал, размеры, отдельные порции или пример, который хотите обсудить" /></label>
+          <p class="plb-help">Возможность изготовления, материал, тираж печати и сроки подтвердим для конкретного проекта. Выбор здесь не оформляет заказ.</p>
+        </fieldset>
+        <fieldset data-plb-step="4" hidden>
+          <legend tabindex="-1">Что уже готово к работе?</legend>
+          <label>Состояние оформления<select class={mask} data-plb-field="design"><option value="">Пока есть только идея</option><option value="logo">Есть логотип или пример упаковки</option><option value="draft">Есть черновой макет</option><option value="ready">Есть макет, нужна проверка перед печатью</option></select></label>
+          <label>Какие материалы есть и что нужно уточнить<textarea class={mask} data-plb-field="materials" maxlength="140" rows="3" placeholder="Например: логотип есть, тексты этикетки и размер пакета ещё нужно согласовать" /></label>
+          <label>Город или место получения, если известно<input class={mask} data-plb-field="destination" type="text" maxlength="70" autocomplete="off" placeholder="Можно уточнить позднее" /></label>
+          <p class="plb-help">Здесь нет загрузки файлов. После первого обращения согласуем, как передать логотип и макет. Образцы платные; стоимость и отправку обсуждаем заранее.</p>
+        </fieldset>
+        <fieldset data-plb-step="5" hidden>
+          <legend tabindex="-1">Проверьте текст запроса</legend>
+          <p class="plb-help">Можно убрать лишнее или дописать важную деталь. Контактные данные вы оставите в следующей форме.</p>
+          <div class="plb-notice" data-plb-summary-stale hidden><p>Ответы изменились после вашей правки текста. Обновите запрос по ответам или подтвердите свой вариант.</p><div class="plb-inline-actions"><button class="plb-text-button" type="button" data-plb-regenerate>Обновить по ответам</button><button class="plb-text-button" type="button" data-plb-keep-summary>Оставить мой текст</button></div></div>
+          <label for="plb-summary">Ваш текст<textarea id="plb-summary" class={`${mask} plb-summary`} data-plb-summary maxlength="1800" rows="13" spellcheck="true" aria-describedby="plb-summary-count" /></label>
+          <p id="plb-summary-count" class="plb-help" data-plb-summary-count>До 1800 знаков</p>
+          <div class="plb-inline-actions"><button class="plb-text-button" type="button" data-plb-copy>Скопировать запрос</button><button class="plb-text-button" type="button" data-plb-regenerate>Заново собрать по ответам</button></div>
+          <div class="plb-notice" data-plb-transfer-error hidden><p>Не удалось передать черновик в форму. Скопируйте текст выше, откройте форму и вставьте его в сообщение.</p><a class="info-link" href="/contact/?topic=private-label#inquiry-form">Открыть форму связи →</a></div>
+        </fieldset>
+        <div class="plb-actions"><button class="plb-button plb-button-secondary" type="button" data-plb-prev hidden>Назад</button><button class="plb-button" type="button" data-plb-next>Далее: чай и бюджет</button><button class="plb-button" type="button" data-plb-send hidden>Перейти к отправке запроса</button></div>
+      </div>
+      <aside class="plb-context" aria-label="Что произойдёт дальше"><h3>Сначала уточним условия</h3><p>Вы готовите описание задачи. Это не заказ и не автоматическая смета.</p><p>В предложении отдельно обсудим чай, упаковку, разовые работы и поставку. Неизвестные параметры разберём вместе.</p><p class="plb-storage-note" data-plb-storage-note>Восстановить черновик в этой вкладке можно в течение 30 минут. Пока вы не отправите форму связи, запрос нам не поступит.</p><button class="plb-text-button" type="button" data-plb-reset>Очистить ответы</button><div class="plb-reset-confirm" data-plb-reset-confirm hidden><p>Удалить ответы и черновик из этой вкладки?</p><div class="plb-inline-actions"><button class="plb-text-button" type="button" data-plb-reset-confirm-yes>Удалить</button><button class="plb-text-button" type="button" data-plb-reset-cancel>Оставить</button></div></div></aside>
+    </div>
+    <p class="plb-status" data-plb-status role="status" aria-live="polite"></p>
+  </div>
+</section>
+<script>import '../scripts/private-label-builder';</script>
