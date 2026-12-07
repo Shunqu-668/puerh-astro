@@ -68,6 +68,12 @@ export function measurementURL(): string {
     { path: '/catalog/', campaign: 'community_profile', content: 'catalog' },
     { path: '/private-label/', campaign: 'community_profile', content: 'private_label' },
     { path: '/catalog/other-tea/', campaign: 'community_service', content: 'tea_selection' },
+    { path: '/catalog/gaba-tea/', campaign: 'assortment_update', content: 'gaba_20261207_wall' },
+    { path: '/catalog/gaba-tea/', campaign: 'assortment_update', content: 'gaba_20261207_channel' },
+    { path: '/catalog/product/2006-ripe-puerh-brick-puerzicha/', campaign: 'assortment_update', content: 'puerzicha_20261207_wall' },
+    { path: '/catalog/product/2006-ripe-puerh-brick-puerzicha/', campaign: 'assortment_update', content: 'puerzicha_20261207_channel' },
+    { path: '/catalog/gaba-tea/', campaign: 'community_profile', content: 'gaba' },
+    { path: '/catalog/gaba-tea/', campaign: 'community_service', content: 'gaba' },
   ];
   const fixed = fixedVKLinks.find(item => item.path === location.pathname && exact('utm_campaign', item.campaign) && exact('utm_content', item.content));
   if (fixed && exact('utm_source', 'vk') && exact('utm_medium', 'social')) retainVKSource(fixed.campaign, fixed.content);

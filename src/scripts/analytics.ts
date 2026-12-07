@@ -5,7 +5,7 @@ import { isRequestReference } from './request-reference';
 export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error', 'pd_navigation', 'pd_catalog_filter'] as const;
 type Goal = typeof goalNames[number];
 export type FormError = 'validation' | 'selection' | 'server' | 'response' | 'network' | 'timeout';
-type Context = { form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'whatsapp' | 'vk' | 'max' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string };
+type Context = { form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string };
 type MetricsWindow = Window & { ym?: (...args: unknown[]) => void };
 export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEntry | null | undefined = currentPurchaseSource()) {
   if (!['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname)) return;
@@ -16,7 +16,7 @@ export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEnt
   if (/^\/[a-z0-9/-]*$/.test(location.pathname)) params.page = location.pathname;
   if (context.form && ['contact', 'sample'].includes(context.form)) params.form = context.form;
   if (context.destination && ['contact', 'sample'].includes(context.destination)) params.destination = context.destination;
-  if (context.channel && ['telegram', 'whatsapp', 'vk', 'max', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
+  if (context.channel && ['telegram', 'whatsapp', 'vk', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
   if (context.sku && measuredProductSlugs.has(context.sku)) params.sku = context.sku;
   if (context.depth && [25, 50, 75, 100].includes(context.depth)) params.depth_percent = String(context.depth);
   if (context.error && ['validation', 'selection', 'server', 'response', 'network', 'timeout'].includes(context.error)) params.error_type = context.error;
@@ -74,8 +74,7 @@ document.addEventListener('click', event => {
   const channel = url.protocol === 'mailto:' ? 'email' : url.protocol === 'tel:' ? 'phone'
     : ['t.me', 'telegram.me'].includes(url.hostname) ? 'telegram'
     : ['wa.me', 'api.whatsapp.com'].includes(url.hostname) ? 'whatsapp'
-    : ['vk.com', 'vk.ru'].includes(url.hostname) ? 'vk'
-    : url.hostname === 'max.ru' ? 'max' : undefined;
+    : ['vk.com', 'vk.ru'].includes(url.hostname) ? 'vk' : undefined;
   if (channel) trackGoal('pd_contact_click', { channel }, sourceForBuyingLink(anchor));
 });
 

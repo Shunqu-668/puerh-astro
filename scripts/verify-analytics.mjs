@@ -394,6 +394,40 @@ try {
   assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru/catalog/red-tea/', 'A real tag combination on the wrong landing path is not accepted as a profile attribution');
   checks.push('Only fixed profile/service campaign and landing combinations survive measurement URL sanitization; arbitrary query values and mismatched paths are dropped');
 
+  const assortmentTuples = [
+    ['/catalog/gaba-tea/', 'assortment_update', 'gaba_20261207_wall'],
+    ['/catalog/gaba-tea/', 'assortment_update', 'gaba_20261207_channel'],
+    ['/catalog/product/2006-ripe-puerh-brick-puerzicha/', 'assortment_update', 'puerzicha_20261207_wall'],
+    ['/catalog/product/2006-ripe-puerh-brick-puerzicha/', 'assortment_update', 'puerzicha_20261207_channel'],
+    ['/catalog/gaba-tea/', 'community_profile', 'gaba'],
+    ['/catalog/gaba-tea/', 'community_service', 'gaba'],
+  ];
+  const fixedTags = (campaign, content) => '?utm_source=vk&utm_medium=social&utm_campaign=' + campaign + '&utm_content=' + content;
+  for (const [landing, campaign, content] of assortmentTuples) {
+    const tags = fixedTags(campaign, content);
+    hitsBefore = calls.filter(c => c[1] === 'hit').length;
+    await page.goto('https://puerhdirect.ru' + landing + tags + '&opaque=MASK_TEST_ASSORTMENT_PRIVATE_20261207');
+    await waitHit(hitsBefore + 1);
+    assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru' + landing + tags, 'Only the exact current-assortment destination/campaign/content tuple is retained: ' + content);
+  }
+  const rejectedAssortmentTags = [
+    ['/catalog/product/2006-ripe-puerh-brick-puerzicha/', fixedTags('assortment_update', 'gaba_20261207_wall')],
+    ['/catalog/gaba-tea/', fixedTags('assortment_update', 'puerzicha_20261207_channel')],
+    ['/private-label/', fixedTags('community_service', 'gaba')],
+    ['/catalog/gaba-tea/', fixedTags('assortment_update', 'MASK_TEST_ASSORTMENT_CONTENT_20261207')],
+    ['/catalog/gaba-tea/', fixedTags('community_profile', 'gaba_20261207_wall')],
+    ['/catalog/gaba-tea/', fixedTags('assortment_update', 'gaba_20261207_wall').replace('utm_source=vk', 'utm_source=MASK_TEST_ASSORTMENT_SOURCE_20261207')],
+    ['/catalog/gaba-tea/', fixedTags('assortment_update', 'gaba_20261207_wall').replace('utm_medium=social', 'utm_medium=MASK_TEST_ASSORTMENT_MEDIUM_20261207')],
+    ['/catalog/gaba-tea/', fixedTags('assortment_update', 'gaba_20261207_wall') + '&utm_content=MASK_TEST_ASSORTMENT_DUPLICATE_20261207'],
+  ];
+  for (const [landing, tags] of rejectedAssortmentTags) {
+    hitsBefore = calls.filter(c => c[1] === 'hit').length;
+    await page.goto('https://puerhdirect.ru' + landing + tags);
+    await waitHit(hitsBefore + 1);
+    assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[2], 'https://puerhdirect.ru' + landing, 'Wrong path, source, medium, campaign, free content or repeated UTM never creates an accepted assortment attribution');
+  }
+  checks.push('All six exact assortment/profile/service GABA and purple-brick tuples survive; eight wrong-path, mismatched, free-value and duplicate-UTM cases are stripped with no private canaries');
+
   const visitProduct = async query => {
     const previousCount = goal('pd_product_view').length;
     await page.goto('https://puerhdirect.ru' + product + query);
