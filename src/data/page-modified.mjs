@@ -1,6 +1,7 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/blog/cha-gao-dlya-chaynoy-odna-podacha/": "2026-12-08",
   "/catalog/gaba-tea/": "2026-12-07",
   "/catalog/product/2006-ripe-puerh-brick-puerzicha/": "2026-12-07",
   "/catalog/product/other-tea-gaba-jiayewulong/": "2026-12-07",
@@ -9,7 +10,7 @@ export const pageModifiedAt = {
   "/catalog/product/other-tea-gaba-hupogaba/": "2026-12-07",
   "/catalog/product/other-tea-gaba-hongbaoshigaba/": "2026-12-07",
   "/catalog/product/other-tea-gaba-gabachagao/": "2026-12-07",
-  "/blog/krasnyy-chay-dlya-kafe-s-molokom/": "2026-12-02",
+  "/blog/krasnyy-chay-dlya-kafe-s-molokom/": "2026-12-08",
   "/blog/luntszin-optom-sortnost-v-predlozhenii/": "2026-12-01",
   "/catalog/red-tea/": "2026-11-30",
   "/catalog/oolong-tea/": "2026-11-30",
@@ -17,7 +18,7 @@ export const pageModifiedAt = {
   "/blog/chay-optom-bez-minimalnogo-zakaza/": "2026-11-30",
   "/blog/chay-dlya-magazina-predel-zakupochnoy-tseny/": "2026-11-29",
   "/blog/stoimost-partii-puera/": "2026-11-29",
-  "/blog/": "2026-12-02",
+  "/blog/": "2026-12-08",
   "/blog/priemka-kitayskogo-chaya-upakovka-povrezhdeniya/": "2026-11-28",
   "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-11-28",
   "/blog/belyy-chay-optom-god-syrya-data-pressovki/": "2026-11-27",
@@ -96,7 +97,7 @@ export const pageModifiedAt = {
   "/blog/proizvodstvo-puera-ot-lista-do-blina/": "2026-11-16",
   "/catalog/product/2005-raw-puerh-cake-laochendecha/": "2026-11-16",
   "/catalog/product/2012-ripe-puerh-cake-bandaogongcha/": "2026-11-16",
-  "/catalog/product/2017-raw-puerh-tuocha-bulanglongzhu/": "2026-11-16",
+  "/catalog/product/2017-raw-puerh-tuocha-bulanglongzhu/": "2026-12-08",
   "/catalog/product/2018-raw-puerh-cake-yiwu/": "2026-11-16",
   "/catalog/product/2022-ripe-puerh-brick-gongtingchazhuan-fuguiyuan/": "2026-11-16",
   "/catalog/product/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/": "2026-11-16",

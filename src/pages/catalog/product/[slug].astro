@@ -101,7 +101,9 @@ const productSchema = {
             <div><dt>Форма</dt><dd>{displayShape}</dd></div>
             {p.unitWeightUnconfirmed ? <>
               <div class="spec-pending"><dt>На какой вес ориентироваться</dt><dd>В каталоге указаны {spec.grams} г и {spec.cartonUnits} шт. Уточним, к какой упаковке относятся эти цифры.</dd></div>
-              <div class="spec-pending"><dt>Вес одного шарика</dt><dd>Запросите вес без обёртки и число шариков в упаковке.</dd></div>
+              <div class="spec-pending"><dt>Вес одного шарика</dt><dd>Запросите вес без обёртки и число шариков в упаковке.
+                {p.slug === '2017-raw-puerh-tuocha-bulanglongzhu' && <span class="product-practical-links"><a href="/blog/puer-lunchzhu-ves-upakovka/">Как проверить вес шарика и комплектность упаковки →</a></span>}
+              </dd></div>
             </> : <>
               {knownUnitWeight && <div><dt>Вес единицы</dt><dd>{spec.grams} г</dd></div>}
               {spec.cartonUnits !== null && <div><dt>В коробке</dt><dd>{spec.cartonUnits} шт.</dd></div>}
