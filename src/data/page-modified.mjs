@@ -1,6 +1,7 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/blog/lapsang-sushong-optom-kopchenyy-ili-net/": "2026-12-09",
   "/blog/cha-gao-dlya-chaynoy-odna-podacha/": "2026-12-08",
   "/catalog/gaba-tea/": "2026-12-07",
   "/catalog/product/2006-ripe-puerh-brick-puerzicha/": "2026-12-07",
@@ -18,11 +19,11 @@ export const pageModifiedAt = {
   "/blog/chay-optom-bez-minimalnogo-zakaza/": "2026-11-30",
   "/blog/chay-dlya-magazina-predel-zakupochnoy-tseny/": "2026-11-29",
   "/blog/stoimost-partii-puera/": "2026-11-29",
-  "/blog/": "2026-12-08",
+  "/blog/": "2026-12-09",
   "/blog/priemka-kitayskogo-chaya-upakovka-povrezhdeniya/": "2026-11-28",
   "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-11-28",
   "/blog/belyy-chay-optom-god-syrya-data-pressovki/": "2026-11-27",
-  "/blog/ulun-optom-prozharka-dlya-povtornoy-zakupki/": "2026-11-26",
+  "/blog/ulun-optom-prozharka-dlya-povtornoy-zakupki/": "2026-12-09",
   "/blog/zhasminovyy-chay-optom-sostav/": "2026-11-25",
   "/blog/skolko-podarochnyh-naborov-chaya-mozhno-sobrat/": "2026-11-24",
   "/blog/rashod-listovogo-chaya-za-smenu/": "2026-12-02",
