@@ -1,6 +1,7 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/blog/paket-dlya-chaya-proverit-vmestimost-do-pechati/": "2026-12-11",
   "/blog/te-guan-in-optom-s-cherenkami-ili-bez/": "2026-12-10",
   "/blog/lapsang-sushong-optom-kopchenyy-ili-net/": "2026-12-09",
   "/blog/cha-gao-dlya-chaynoy-odna-podacha/": "2026-12-08",
@@ -20,7 +21,7 @@ export const pageModifiedAt = {
   "/blog/chay-optom-bez-minimalnogo-zakaza/": "2026-11-30",
   "/blog/chay-dlya-magazina-predel-zakupochnoy-tseny/": "2026-11-29",
   "/blog/stoimost-partii-puera/": "2026-11-29",
-  "/blog/": "2026-12-10",
+  "/blog/": "2026-12-11",
   "/blog/priemka-kitayskogo-chaya-upakovka-povrezhdeniya/": "2026-11-28",
   "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-11-28",
   "/blog/belyy-chay-optom-god-syrya-data-pressovki/": "2026-11-27",
@@ -28,7 +29,7 @@ export const pageModifiedAt = {
   "/blog/zhasminovyy-chay-optom-sostav/": "2026-11-25",
   "/blog/skolko-podarochnyh-naborov-chaya-mozhno-sobrat/": "2026-11-24",
   "/blog/rashod-listovogo-chaya-za-smenu/": "2026-12-02",
-  "/blog/chay-pod-svoey-markoy-etiketka-ili-pechat/": "2026-11-22",
+  "/blog/chay-pod-svoey-markoy-etiketka-ili-pechat/": "2026-12-11",
   "/blog/pervyy-shu-puer-dlya-chaynogo-magazina/": "2026-11-21",
   "/blog/kak-vybrat-obraztsy-kitayskogo-chaya/": "2026-12-01",
   "/blog/kitayskiy-chay-dlya-magazina/": "2026-11-19",
