@@ -3,6 +3,9 @@
 const SITE = 'https://puerhdirect.ru';
 const ORIGINS = new Set([SITE, 'https://www.puerhdirect.ru']);
 const SENDER = 'inquiry@puerhdirect.ru';
+// Mail forwarding is managed at the domain. Never address a notification to
+// the underlying personal inbox or add it as a fallback recipient.
+const RECIPIENT = 'info@puerhdirect.ru';
 const LIMIT = 64 * 1024;
 const MINUTE = 60_000;
 const MAX_PENDING = 1024;
@@ -122,7 +125,7 @@ const LABELS = [
   ['Article channel','Канал статьи'],['Material','Источник'],['Message','Комментарий покупателя'],
 ];
 
-function buildMail(f, samples, receiver) {
+function buildMail(f, samples) {
   const lines = [f['Request type'], ''];
   for (const [key,label] of LABELS) {
     if (!f[key]) continue;
@@ -130,7 +133,7 @@ function buildMail(f, samples, receiver) {
     lines.push(display + ':' + (MULTI.has(key) ? '\n  ' + f[key].split('\n').join('\n  ') : ' ' + f[key]));
   }
   return {
-    from: SENDER, to: receiver, ...(f.email ? { reply_to: f.email } : {}),
+    from: SENDER, to: RECIPIENT, ...(f.email ? { reply_to: f.email } : {}),
     subject: samples ? 'Новый запрос образцов с puerhdirect.ru' : 'Новый запрос с puerhdirect.ru',
     text: lines.join('\n'),
   };
@@ -194,13 +197,13 @@ export function createInquiryHandler({sendFetch = (...args) => fetch(...args), c
       const fields = await readFields(request);
       const samples = validate(fields,now);
       const id = fields['Request reference'];
-      if (!/^[a-f0-9]{32}$/i.test(env?.CF_ACCOUNT_ID || '') || !env.EMAIL_API_TOKEN?.trim() || !validEmail(env.EMAIL_TO)) return response(503);
+      if (!/^[a-f0-9]{32}$/i.test(env?.CF_ACCOUNT_ID || '') || !env.EMAIL_API_TOKEN?.trim() || env.EMAIL_TO !== RECIPIENT) return response(503);
       const fingerprint = await digest(JSON.stringify(Object.entries(fields).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)));
       const previous = attempts.get(id);
       if (previous && previous.fingerprint !== fingerprint) return response(409);
       if (!previous) {
         check(attempts.size<MAX_PENDING,429);
-        const result = send(env,buildMail(fields,samples,env.EMAIL_TO),sendFetch);
+        const result = send(env,buildMail(fields,samples),sendFetch);
         attempts.set(id,{fingerprint,result,until:now+15*MINUTE});
         // Keep the very same 15s delivery alive if the buyer closes the tab.
         // Still await it below: scheduling a task is never a successful receipt.

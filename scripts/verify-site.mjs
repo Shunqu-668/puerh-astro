@@ -155,11 +155,11 @@ const browser = await chromium.launch({ headless: true, ...(executablePath ? { e
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
 let mode = 'success';
 const posts = [];
-const emailRecipient = 'isolated-receiver@example.invalid';
+const emailRecipient = 'info@puerhdirect.ru';
 let verifiedMails = 0;
 
 // Exercise the exact browser multipart body through the actual handler. The
-// only email transport here is an in-process receipt with a reserved address.
+// only email transport here is an in-process receipt, with no network access.
 async function localInquiry(request, delivered) {
   const payload = request.postDataBuffer();
   const headers = await request.allHeaders();

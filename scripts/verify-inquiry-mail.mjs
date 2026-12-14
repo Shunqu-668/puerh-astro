@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createInquiryHandler } from '../functions/api/inquiry.js';
 
 const site='https://puerhdirect.ru', target=site+'/api/inquiry';
-const fixture={CF_ACCOUNT_ID:'0'.repeat(32),EMAIL_TO:'inbox@example.invalid',EMAIL_API_TOKEN:'local-only'};
+const fixture={CF_ACCOUNT_ID:'0'.repeat(32),EMAIL_TO:'info@puerhdirect.ru',EMAIL_API_TOKEN:'local-only'};
 const env={...fixture};
 const time=Date.now();
 let now=time;
@@ -44,6 +44,8 @@ function handler(mock=()=>json(receipt())){
     assert.equal(url,'https://api.cloudflare.com/client/v4/accounts/'+env.CF_ACCOUNT_ID+'/email/sending/send');
     assert.equal(opts.method,'POST');assert.equal(opts.redirect,'manual');assert.equal(opts.headers.Authorization,'Bearer '+env.EMAIL_API_TOKEN);
     const payload=JSON.parse(opts.body);
+    assert.equal(payload.to,'info@puerhdirect.ru');
+    assert.ok(!('cc' in payload) && !('bcc' in payload));
     sent.push(payload);
     return mock(payload);
   }});
@@ -113,6 +115,10 @@ await call(handler(),{...contact,Message:'a'.repeat(65537)},413);
 for(const options of [{url:target+'?x=1'},{url:'https://preview.example.invalid/api/inquiry'},{headers:{Origin:'https://example.invalid'}},{headers:{'sec-fetch-site':'cross-site'}}])
   await call(handler(),contact,403,options);
 for(const key of Object.keys(env))await call(handler(),contact,503,{}, {...env,[key]:''});
+for (const form of [contact,sample]) {
+  await call(handler(), form, 503, {}, {...env, EMAIL_TO:'forwarding-destination@example.invalid'});
+  await call(handler(), form, 503, {}, {...env, EMAIL_TO:'info@puerhdirect.ru,other@example.invalid'});
+}
 assert.equal(sent.length,before);
 for(const bad of [
   receipt({queued:[env.EMAIL_TO]}),receipt({delivered:[]}),receipt({delivered:['not-inbox@example.invalid']}),
