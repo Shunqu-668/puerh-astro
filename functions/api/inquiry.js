@@ -174,14 +174,15 @@ async function digest(value) {
 export function createInquiryHandler({sendFetch = (...args) => fetch(...args), clock = Date.now} = {}) {
   const attempts = new Map(), windows = new Map();
   function clean(map,now) { for (const [k,v] of map) if (v.until <= now) map.delete(k); }
-  return async function handle({request,env}) {
+  return async function handle(context) {
+    const {request,env} = context;
     try {
       if (request.method !== 'POST') return response(405);
       const url = new URL(request.url);
       check(ORIGINS.has(url.origin) && url.pathname === '/api/inquiry' && !url.search,403);
       check(request.headers.get('origin') === url.origin,403);
-      const context = request.headers.get('sec-fetch-site');
-      if (context) check(context === 'same-origin',403);
+      const fetchSite = request.headers.get('sec-fetch-site');
+      if (fetchSite) check(fetchSite === 'same-origin',403);
       const now = clock();
       clean(attempts,now);clean(windows,now);
       const client = await digest(request.headers.get('cf-connecting-ip') || 'unknown');
@@ -199,6 +200,9 @@ export function createInquiryHandler({sendFetch = (...args) => fetch(...args), c
         check(attempts.size<MAX_PENDING,429);
         const result = send(env,buildMail(fields,samples,env.EMAIL_TO),sendFetch);
         attempts.set(id,{fingerprint,result,until:now+15*MINUTE});
+        // Keep the very same 15s delivery alive if the buyer closes the tab.
+        // Still await it below: scheduling a task is never a successful receipt.
+        context.waitUntil?.(result);
       }
       const saved = attempts.get(id);
       const receipt = await saved.result;

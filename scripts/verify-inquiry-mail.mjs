@@ -69,6 +69,14 @@ assert.equal(sent.length,1);
 await call(h,{...contact,Message:'different'},409);
 await call(h,contact,200);
 assert.equal(sent.length,1);
+const lifetime=[];
+const onClose=handler();
+const invoke=()=>onClose({request:req(sample),env,waitUntil:promise=>lifetime.push(promise)});
+const closed=await Promise.all([invoke(),invoke()]);
+assert.equal(lifetime.length,1,'A duplicate must not schedule a second send');
+assert.equal((await lifetime[0]).status,'delivered');
+assert.ok(closed.every(r=>r.status===200));
+assert.equal(sent.length,2);
 const notice=sent[0];
 assert.equal(notice.to,env.EMAIL_TO);assert.equal(notice.reply_to,contact.email);
 assert.equal(notice.from,'inquiry@puerhdirect.ru');
@@ -132,4 +140,4 @@ if(fs.existsSync('dist/contact/index.html')){
     assert.doesNotMatch(fs.readFileSync('dist/_astro/'+file,'utf8'),/web3forms|EMAIL_API_TOKEN|CF_ACCOUNT_ID|EMAIL_TO|\/email\/sending\/send/i);
   }
 }
-console.log(JSON.stringify({checked,simulatedProviderCalls:sent.length,realEmailSends:0,customerDataUsed:false,passed:true}));
+console.log(JSON.stringify({checked,disconnectLifetimeVerified:true,simulatedProviderCalls:sent.length,realEmailSends:0,customerDataUsed:false,passed:true}));
