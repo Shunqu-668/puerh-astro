@@ -120,6 +120,20 @@ for (const form of [contact,sample]) {
   await call(handler(), form, 503, {}, {...env, EMAIL_TO:'info@puerhdirect.ru,other@example.invalid'});
 }
 assert.equal(sent.length,before);
+for(const [overrides,expected] of [[{},'configured'],[{EMAIL_TO:'other@example.invalid'},'destination-mismatch'],[{EMAIL_API_TOKEN:''},'unavailable']]){
+  const check=await handler()({request:req(contact,{method:'GET'}),env:{...env,...overrides}});
+  assert.equal(check.status,405);
+  assert.equal(check.headers.get('x-inquiry-state'),expected);
+  assert.deepEqual(await check.json(),{ok:false});
+}
+assert.equal(sent.length,before,'The configuration check must not send any mail');
+for(const [code,expected] of [[10208,'recipient-restricted'],[10205,'address-suppressed'],[10204,'sender-unavailable'],[10102,'provider-denied']]){
+  const check=await handler(()=>json({errors:[{code,message:'Private test message'}]},403))({request:req(sample),env});
+  assert.equal(check.status,503);
+  assert.equal(check.headers.get('x-inquiry-state'),expected);
+  assert.deepEqual(await check.json(),{ok:false});
+  assert.doesNotMatch(JSON.stringify(Object.fromEntries(check.headers)),/Private test message|@/);
+}
 for(const bad of [
   receipt({queued:[env.EMAIL_TO]}),receipt({delivered:[]}),receipt({delivered:['not-inbox@example.invalid']}),
   receipt({permanent_bounces:[env.EMAIL_TO]}),receipt({suppressed_recipients:[env.EMAIL_TO]}),

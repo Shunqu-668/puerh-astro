@@ -28,11 +28,29 @@ const REFERENCE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a
 const SLUG = /^[a-z0-9-]{1,150}$/;
 const MULTI = new Set(['Message','Selected samples','Items and quantities']);
 
-function response(status, result = { ok: false }) {
+function response(status, result = { ok: false }, deliveryState) {
   const headers = { 'content-type':'application/json; charset=utf-8', 'cache-control':'private, no-store', 'x-content-type-options':'nosniff' };
+  if (deliveryState) headers['x-inquiry-state'] = deliveryState;
   if (status === 405) headers.allow = 'POST';
   if (status === 429) headers['retry-after'] = '60';
   return new Response(JSON.stringify(result), { status, headers });
+}
+
+// Only fixed labels leave the function. No mail addresses, provider messages or credentials.
+function mailConfig(env) {
+  if (!/^[a-f0-9]{32}$/i.test(env?.CF_ACCOUNT_ID || '') || !env.EMAIL_API_TOKEN?.trim()) return 'unavailable';
+  return env.EMAIL_TO === RECIPIENT ? 'configured' : 'destination-mismatch';
+}
+
+async function rejection(res) {
+  let code;
+  try { code = (await res.json())?.errors?.[0]?.code; } catch { /* Do not echo the response. */ }
+  if (code === 10208) return 'recipient-restricted';
+  if (code === 10205) return 'address-suppressed';
+  if (code === 10204) return 'sender-unavailable';
+  if (res.status === 429) return 'provider-busy';
+  if ([401,403].includes(res.status)) return 'provider-denied';
+  return 'provider-rejected';
 }
 
 class Invalid extends Error {
@@ -162,7 +180,7 @@ async function send(env, mail, sendFetch) {
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+env.EMAIL_API_TOKEN},
       body:JSON.stringify(mail),
     });
-    if (!result.ok) return { code: result.status >= 500 ? 504 : 503 };
+    if (!result.ok) return result.status >= 500 ? {code:504} : {code:503, reason:await rejection(result)};
     const status = outcome(await result.json(), mail.to);
     return status ? {code:200,status} : {code:504};
   } catch { return { code:504 }; }
@@ -182,7 +200,7 @@ export function createInquiryHandler({sendFetch = (...args) => fetch(...args), c
   return async function handle(context) {
     const {request,env} = context;
     try {
-      if (request.method !== 'POST') return response(405);
+      if (request.method !== 'POST') return response(405, undefined, mailConfig(env));
       const url = new URL(request.url);
       check(ORIGINS.has(url.origin) && url.pathname === '/api/inquiry' && !url.search,403);
       check(request.headers.get('origin') === url.origin,403);
@@ -197,7 +215,8 @@ export function createInquiryHandler({sendFetch = (...args) => fetch(...args), c
       const fields = await readFields(request);
       const samples = validate(fields,now);
       const id = fields['Request reference'];
-      if (!/^[a-f0-9]{32}$/i.test(env?.CF_ACCOUNT_ID || '') || !env.EMAIL_API_TOKEN?.trim() || env.EMAIL_TO !== RECIPIENT) return response(503);
+      const ready = mailConfig(env);
+      if (ready !== 'configured') return response(503, undefined, ready);
       const fingerprint = await digest(JSON.stringify(Object.entries(fields).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)));
       const previous = attempts.get(id);
       if (previous && previous.fingerprint !== fingerprint) return response(409);
@@ -212,7 +231,7 @@ export function createInquiryHandler({sendFetch = (...args) => fetch(...args), c
       const saved = attempts.get(id);
       const receipt = await saved.result;
       if (receipt.code === 503 && attempts.get(id) === saved) attempts.delete(id);
-      if (receipt.code !== 200) return response(receipt.code);
+      if (receipt.code !== 200) return response(receipt.code, undefined, receipt.reason);
       return response(200,{ok:true,status:receipt.status,requestId:id});
     } catch (err) { return response(err instanceof Invalid ? err.status : 500); }
   };
