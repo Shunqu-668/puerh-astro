@@ -153,7 +153,9 @@ async function send(env, mail, sendFetch) {
   const timer = setTimeout(() => controller.abort(), 15_000);
   try {
     const result = await sendFetch('https://api.cloudflare.com/client/v4/accounts/'+env.CF_ACCOUNT_ID+'/email/sending/send', {
-      method:'POST',redirect:'error',signal:controller.signal,
+      // workerd supports manual or follow. Reject a 3xx below, before any
+      // redirect can forward the token or message to a different host.
+      method:'POST',redirect:'manual',signal:controller.signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+env.EMAIL_API_TOKEN},
       body:JSON.stringify(mail),
     });

@@ -42,7 +42,7 @@ let sent=[];
 function handler(mock=()=>json(receipt())){
   return createInquiryHandler({clock:()=>now,sendFetch:async(url,opts)=>{
     assert.equal(url,'https://api.cloudflare.com/client/v4/accounts/'+env.CF_ACCOUNT_ID+'/email/sending/send');
-    assert.equal(opts.method,'POST');assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,'Bearer '+env.EMAIL_API_TOKEN);
+    assert.equal(opts.method,'POST');assert.equal(opts.redirect,'manual');assert.equal(opts.headers.Authorization,'Bearer '+env.EMAIL_API_TOKEN);
     const payload=JSON.parse(opts.body);
     sent.push(payload);
     return mock(payload);
@@ -88,6 +88,9 @@ assert.equal(notice.html,undefined);
 assert.equal((await call(handler(()=>json(receipt({delivered:[],queued:[env.EMAIL_TO]}))),sample,200)).status,'accepted');
 assert.equal(sent.at(-1).reply_to,undefined);assert.match(sent.at(-1).subject,/образцов/);
 assert.ok(sent.at(-1).text.includes('7571')&&sent.at(-1).text.includes('экстракт')&&sent.at(-1).text.includes(sample.Phone));
+const beforeRedirect=sent.length;
+await call(handler(()=>Response.redirect('https://example.invalid/no-mail',307)),sample,503);
+assert.equal(sent.length,beforeRedirect+1,'Never follow a mail redirect');
 let before=sent.length;
 for(const change of [
   {Name:'   '},{email:''},{email:'bad@@example.org'},{email:'one@example.org\nCc: two@example.org'},{Phone:'567'},
