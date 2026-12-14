@@ -17,7 +17,7 @@ for (const product of products) {
   const spec = catalogSpecs.get(product.slug)!;
   const positiveInteger = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0;
   const reviewedBox = product.slug === '2023-ripe-puerh-brick-jinzhenbailian-xinwen' && spec.source === 'review:20261214-xinwen-jzb'
-    && spec.grams === 200 && spec.cartonUnits === null;
+    && spec.grams === 200 && spec.cartonUnits === 80;
   if ((spec.grams !== null && !positiveInteger(spec.grams)) || (spec.cartonUnits !== null && !positiveInteger(spec.cartonUnits))
     || (product.type !== 'gaba' && !reviewedBox && (spec.grams === null || spec.cartonUnits === null))
     || (spec.packingOptionsGrams !== undefined && (!spec.packingOptionsGrams.length || !spec.packingOptionsGrams.every(positiveInteger) || new Set(spec.packingOptionsGrams).size !== spec.packingOptionsGrams.length))

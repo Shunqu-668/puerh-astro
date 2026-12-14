@@ -13,7 +13,7 @@
   "specification": {
     "slug": "2023-ripe-puerh-brick-jinzhenbailian-xinwen",
     "grams": 200,
-    "cartonUnits": null,
+    "cartonUnits": 80,
     "source": "review:20261214-xinwen-jzb",
     "sourceDate": "2026-12-14T13:06:00.000Z"
   },
@@ -38,5 +38,6 @@
       "path": "/images/products/2023-raw-puerh-cake-niuqichongtian/pack-feebe9b3b4.webp",
       "sha256": "feebe9b3b4e753f0d5e20e9d864e6337bf7b2b547c7e46a96518f82892be9e33"
     }
-  ]
+  ],
+  "packingConfirmed": "Owner 2026-12-14: 100 g per piece, 2 pieces per 200 g box, 80 boxes in a 16 kg carton."
 }

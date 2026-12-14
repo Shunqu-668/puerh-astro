@@ -139,8 +139,8 @@ for (const spec of specs.items) {
     assert.doesNotMatch(html, /(?:undefined|null)\s*(?:г|шт\.)|NaN/, 'No unknown numeric placeholders');
   } else {
     if (spec.slug === supplierUpdate.newProduct.slug) {
-      assert.equal(spec.cartonUnits,null);
-      assert.ok(html.includes('200 г') && !html.includes('null шт.') && html.includes('уточним по партии'));
+      assert.equal(spec.cartonUnits,80);
+      assert.ok(html.includes('200 г') && html.includes('80 шт.') && html.includes('две плитки по 100 г') && html.includes('16 кг'));
     } else assert.ok(html.includes(spec.grams + ' г') && html.includes(spec.cartonUnits + ' шт.'), `Missing verified measures for ${spec.slug}`);
     assert.equal(productData.weight.value, spec.grams, spec.slug);
     assert.equal(productData.weight.unitCode, 'GRM', spec.slug);

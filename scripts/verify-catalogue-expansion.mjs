@@ -21,7 +21,7 @@ assert.equal(products.length, legacySlugs.size + newSlugs.size + 1);
 assert.deepEqual(bySlug.get(extra.newProduct.slug),extra.newProduct);
 assert.deepEqual(specsBySlug.get(extra.newProduct.slug),extra.specification);
 assert.equal(extra.specification.grams,200);
-assert.equal(extra.specification.cartonUnits,null);
+assert.equal(extra.specification.cartonUnits,80);
 assert.equal(extra.reviewedImages.length,4);
 for (const item of extra.reviewedImages) {
   assert.ok(bySlug.has(item.slug) && galleries[item.slug].includes(item.path));
