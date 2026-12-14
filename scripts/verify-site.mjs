@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { createInquiryHandler } from '../functions/api/inquiry.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -154,6 +155,53 @@ const browser = await chromium.launch({ headless: true, ...(executablePath ? { e
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
 let mode = 'success';
 const posts = [];
+const emailRecipient = 'isolated-receiver@example.invalid';
+let verifiedMails = 0;
+
+// Exercise the exact browser multipart body through the actual handler. The
+// only email transport here is an in-process receipt with a reserved address.
+async function localInquiry(request, delivered) {
+  const payload = request.postDataBuffer();
+  const headers = await request.allHeaders();
+  const req = new Request(request.url(), { method: request.method(), body: payload, headers });
+  const fields = await req.clone().formData();
+  const timestamp = Number(fields.get('startedAt'));
+  const calls = [];
+  const handle = createInquiryHandler({
+    // Remove typing speed as a source of flakiness. Server time validation
+    // itself is tested independently.
+    clock: () => timestamp + 2000,
+    sendFetch: async (url, init) => {
+      calls.push({ url, mail: JSON.parse(init.body) });
+      return Response.json({ success: true, errors: [], result: {
+        message_id: 'simulated-' + fields.get('Request reference'),
+        delivered: delivered ? [emailRecipient] : [],
+        queued: delivered ? [] : [emailRecipient],
+        permanent_bounces: [],
+      } });
+    },
+  });
+  const env = { CF_ACCOUNT_ID: '0'.repeat(32), EMAIL_TO: emailRecipient, EMAIL_API_TOKEN: 'isolated-fixture' };
+  const response = await handle({ request: req, env });
+  assert.equal(response.status, 200, 'Handler must accept valid browser context on ' + fields.get('Page'));
+  assert.equal(calls.length, 1, 'Only one notification per isolated submission');
+  const { mail, url } = calls[0];
+  assert.equal(url, 'https://api.cloudflare.com/client/v4/accounts/' + env.CF_ACCOUNT_ID + '/email/sending/send');
+  assert.equal(mail.to, emailRecipient);
+  assert.ok(!mail.cc && !mail.bcc, 'A single server-selected recipient');
+  assert.equal(mail.reply_to, fields.get('email') || undefined);
+  assert.equal(mail.subject, fields.has('Selected samples') ? 'Новый запрос образцов с puerhdirect.ru' : 'Новый запрос с puerhdirect.ru');
+  assert.ok(mail.text.includes('Request reference: ' + fields.get('Request reference')));
+  for (const name of ['Page', 'Name', 'Phone', 'email', 'Request entry', 'Inquiry topic', 'Order type', 'Quote for', 'Delivery', 'Destination', 'Postal code', 'Material', 'Article', 'Article channel', 'Message', 'Selected samples', 'Items and quantities']) {
+    if (fields.has(name)) {
+      for (const line of fields.get(name).split(/\r?\n/)) assert.ok(mail.text.includes(line), 'Email must retain ' + name);
+    }
+  }
+  const receipt = await response.json();
+  assert.deepEqual(receipt, { ok: true, requestId: fields.get('Request reference'), status: delivered ? 'delivered' : 'accepted' });
+  verifiedMails++;
+  return receipt;
+}
 const errors = [];
 const checks = [];
 const goals = [];
@@ -161,12 +209,17 @@ await context.exposeBinding('__captureGoal', (_source, args) => { if (args[1] ==
 await context.addInitScript(() => { window.ym = (...args) => { window.__captureGoal(args); }; });
 await context.route('**/*', async route => {
   const url = new URL(route.request().url());
-  if (url.hostname === 'api.web3forms.com') {
+  if (!['GET', 'HEAD'].includes(route.request().method())) {
+    assert.equal(url.href, 'https://puerhdirect.ru/api/inquiry', 'Every form uses the same-origin API, without URL parameters');
+    assert.match(route.request().headers()['content-type'], /^multipart\/form-data; boundary=/);
     assert.equal(route.request().method(), 'POST');
-    posts.push({ mode, body: route.request().postData() || '' });
-    if (mode === 'delay') await new Promise(resolve => setTimeout(resolve, 300));
-    if (mode === 'network-error') return route.abort();
-    return route.fulfill({ status: mode === 'error' ? 500 : 200, contentType: 'application/json', body: JSON.stringify({ success: mode !== 'error' }) });
+    const transport = mode;
+    posts.push({ mode: transport, body: route.request().postData() || '' });
+    const receipt = await localInquiry(route.request(), transport === 'delay');
+    if (transport === 'delay') await new Promise(resolve => setTimeout(resolve, 300));
+    if (transport === 'network-error') return route.abort();
+    if (transport === 'error') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(receipt) });
   }
   if (['puerhdirect.ru', 'localhost'].includes(url.hostname)) {
     const file = resolveAsset(url.href);
@@ -470,6 +523,7 @@ try {
   await page.getByRole('button', { name: /Отправить запрос/ }).click();
   await page.locator('#form-success:not(.hidden)').waitFor();
   assert.equal(posts.length, 1);
+  assert.match(await page.locator('[data-delivery-state]').innerText(), /приняла запрос к отправке/);
   const contactReceipt = await page.locator('#form-success [data-request-ref]').innerText();
   assert.match(contactReceipt, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.ok(posts[0].body.includes(contactReceipt));
@@ -508,6 +562,7 @@ try {
   await page.locator('#inquiry-form').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
   await page.locator('#form-success:not(.hidden)').waitFor();
   assert.equal(posts.length, 4);
+  assert.match(await page.locator('[data-delivery-state]').innerText(), /сервер PUERH DIRECT принял письмо/);
   checks.push('pending request cannot be submitted twice');
   await page.locator('#clear-product').click();
   assert.equal(await page.locator('[name="product_sku"]').inputValue(), '');
@@ -524,7 +579,7 @@ try {
   }
   assert.equal(await page.locator('[name="product_sku"]').inputValue(), '', 'Reset must not restore removed product');
   await page.goto('https://puerhdirect.ru/contact/?product=not-a-real-tea&tea=Injected-name');
-  await page.waitForFunction(() => document.querySelector('form')?.action.includes('web3forms'));
+  await page.waitForFunction(() => document.querySelector('form[data-inquiry-form]')?.action === location.origin + '/api/inquiry');
   assert.equal(await page.locator('[name="product_sku"]').inputValue(), '');
   assert.equal(await page.locator('#selected-product').isVisible(), false);
   await page.goto('https://puerhdirect.ru/contact/?product=2024-ripe-puerh-brick-black-pearl-xinwen&tea=Injected-name');
@@ -1116,6 +1171,17 @@ try {
   await noStoragePage.locator('[data-quote-item]').nth(2).waitFor();
   assert.deepEqual(new URL(noStoragePage.url()).searchParams.getAll('item'), mixedSlugs);
   await noStoragePage.close();
+  for (const route of ['contact', 'sample']) {
+    const source = fs.readFileSync(path.join(dist, route, 'index.html'), 'utf8');
+    assert.doesNotMatch(source, /web3forms|access_key|name="(?:redirect|subject|from_name)"/i);
+    assert.match(source, /<form\b[^>]*action="\/api\/inquiry"[^>]*method="POST"[^>]*enctype="multipart\/form-data"/);
+    assert.match(source, /name="botcheck"/);
+    assert.match(source, /<textarea\b[^>]*name="message"[^>]*maxlength="2000"/);
+    assert.doesNotMatch(source, /<input\b[^>]*type="file"/i);
+  }
+  const privacy = fs.readFileSync(path.join(dist, 'privacy/index.html'), 'utf8');
+  assert.ok(privacy.includes('Cloudflare Pages Functions') && privacy.includes('Cloudflare Email Service'));
+  assert.doesNotMatch(privacy, /web3forms/i);
   const noScriptPage = await context.newPage();
   await noScriptPage.route('**/*.js*', route => route.abort());
   const beforeNoScript = posts.length;
@@ -1131,13 +1197,18 @@ try {
   await noScriptPage.close();
   checks.push('Script load failure prevents unvalidated native submissions in both forms; public Telegram remains available');
   checks.push('same-tab sample SKU persistence survives refresh/navigation, merges valid links, caps/deduplicates, excludes personal fields and degrades safely without storage');
+  assert.equal(verifiedMails, posts.length);
+  checks.push('Actual client payloads through Pages handler with isolated email transport, one recipient and matching body/reference. No email sent.');
   for (const post of posts) {
     const names = [...post.body.matchAll(/name="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(names).size, names.length, 'Form fields cannot repeat');
+    assert.ok(!names.some(key => ['access_key', 'subject', 'redirect', 'from_name', 'recipient', 'to', 'from', 'reply_to'].includes(key)));
+    assert.match(post.body, /name="startedAt"\r?\n\r?\n\d{13}\r?\n/);
     assert.ok(names.length > 0 && names.every(name => /^[\x20-\x7E]+$/.test(name)), 'Email field names must be ASCII; Russian customer values remain unchanged');
   }
   checks.push('ASCII email field headings with intact Russian tea names, topics and values');
   assert.deepEqual(errors, []);
-  const result = { date: new Date().toISOString(), staticPages: pages.length, localReferences: references, checks, contrastResults, mockedPosts: posts.length, pageErrors: errors, externalRequestsSent: 0 };
+  const result = { date: new Date().toISOString(), staticPages: pages.length, localReferences: references, checks, contrastResults, mockedPosts: posts.length, verifiedMails, pageErrors: errors, externalRequestsSent: 0 };
   fs.writeFileSync(path.join(output, 'verification.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
 } catch (error) {

@@ -1,13 +1,14 @@
 import { inquiryPayload } from './inquiry-payload';
 import { currentPurchaseSource, clearPurchaseSource } from './article-source';
 import { trackGoal, type FormError } from './analytics';
-import { createRequestReference } from './request-reference';
+import { attemptFor, type InquiryAttempt } from './request-reference';
+import { materialParameters } from './measurement-context';
 import { setupOptions, showReceipt } from './inquiry-options';
 import { teaSearchMatcher } from './tea-search';
 
 const initialized = new WeakSet<HTMLFormElement>();
 const sampleStorageKey = 'pdSelectedSamples';
-const isLocalPreview = () => !['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname);
+const isLocalPreview = () => !['https://puerhdirect.ru', 'https://www.puerhdirect.ru'].includes(location.origin);
 
 function setupInquiries() {
   document.querySelectorAll<HTMLFormElement>('form[data-inquiry-form]').forEach(form => {
@@ -23,9 +24,8 @@ function setupInquiries() {
     const selectedField = form.querySelector<HTMLInputElement>('[name="selected_samples"]');
     const originalButton = button.innerHTML;
     let pending = false;
-    // Keep a failed attempt and its retries together. Do not persist this across
-    // new forms/pages or derive it from any visitor-supplied field.
-    let requestRef: string | undefined;
+    const startedAt = Date.now();
+    let previousAttempt: InquiryAttempt | undefined;
     let started = false;
     const formType = boxes.length ? 'sample' : 'contact';
     const selected = () => boxes.filter(box => box.checked);
@@ -220,40 +220,61 @@ function setupInquiries() {
       button.textContent = 'Отправка…';
       form.setAttribute('aria-busy', 'true');
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 15000);
+      const timeout = window.setTimeout(() => controller.abort(), 25000);
       const articleSource = currentPurchaseSource();
+      let requestRef: string | undefined;
       let failure: FormError = 'network';
+      let feedback = 'Подтверждение не пришло.';
+      let panel = error;
+      form.inert = true;
       try {
-        if (!requestRef) requestRef = createRequestReference();
         options.refresh();
-        const response = await fetch(form.action, {
-          method: 'POST', body: inquiryPayload(form, location.pathname, articleSource, requestRef), signal: controller.signal,
+        const body = inquiryPayload(form, startedAt, articleSource, materialParameters().material);
+        previousAttempt = await attemptFor(body, previousAttempt);
+        requestRef = previousAttempt.reference;
+        body.set('Request reference', requestRef);
+        const response = await fetch('/api/inquiry', {
+          method: 'POST', body, signal: controller.signal, mode: 'same-origin',
+          redirect: 'error', referrerPolicy: 'origin', credentials: 'omit',
         });
-        if (!response.ok) { failure = 'server'; throw new Error('Submission rejected'); }
+        if (!response.ok) {
+          failure = 'server';
+          if (response.status === 504) feedback = 'Подтверждение задерживается. Сохраните номер запроса.';
+          if (response.status === 429) feedback = 'Слишком много попыток. Попробуйте позже.';
+          if ([400, 413, 415].includes(response.status)) feedback = 'Проверьте контактные данные и объём сообщения.';
+          throw new Error('Submission rejected');
+        }
         failure = 'response';
         const data = await response.json();
-        if (data.success !== true) { failure = 'server'; throw new Error('Submission rejected'); }
+        if (data?.ok !== true || data.requestId !== requestRef ||
+            (data.status !== 'accepted' && data.status !== 'delivered')) {
+          throw new Error('Unconfirmed submission');
+        }
+        success.querySelector<HTMLElement>('[data-delivery-state]')!.textContent =
+          data.status === 'delivered' ? 'Почтовый сервер PUERH DIRECT принял письмо.' : 'Почтовая служба приняла запрос к отправке.';
         trackGoal(formType === 'sample' ? 'pd_sample_success' : 'pd_inquiry_success', { form: formType, requestRef }, articleSource ?? null);
         showReceipt(success, requestRef);
-        requestRef = undefined;
+        previousAttempt = undefined;
         if (form.isConnected) clearPurchaseSource();
         started = false;
         form.reset();
         options.reset();
         updateSamples();
-        success.classList.remove('hidden');
-        success.focus();
+        panel = success;
       } catch {
+        if (controller.signal.aborted) feedback = 'Время ожидания истекло. Сохраните номер запроса.';
         trackGoal('pd_form_error', { form: formType, error: controller.signal.aborted ? 'timeout' : failure, requestRef });
+        error.querySelector<HTMLElement>('[data-failure-state]')!.textContent = feedback;
         showReceipt(error, requestRef);
-        error.classList.remove('hidden');
-        error.focus();
       } finally {
         window.clearTimeout(timeout);
         pending = false;
         button.disabled = false;
         button.innerHTML = originalButton;
         form.removeAttribute('aria-busy');
+        form.inert = false;
+        panel.classList.remove('hidden');
+        panel.focus();
       }
     });
     // A failed script load must never fall back to an unvalidated native POST.

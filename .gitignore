@@ -8,6 +8,8 @@ dist/
 # Local sessions, credentials and verification output
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 .claude/
 .wrangler/
 .npmrc

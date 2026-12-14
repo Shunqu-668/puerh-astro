@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(site, 'dist');
-const out = path.resolve(process.argv[2] || path.join(site, '../research/com-sync-20261207/builder/integration.json'));
+const out = path.resolve(process.argv[2] || path.join(site, 'artifacts/private-label-flow.json'));
 const onlyCase = process.env.PL_BUILDER_ONLY_CASE || '';
 const BRIEF = 'puerhdirect.privateLabelBrief.v1';
 const DRAFT = 'puerhdirect.privateLabelDraft.v1';
@@ -47,8 +47,8 @@ async function fixture(label, options = {}) {
     requests.push({ label, url: request.url(), method: request.method(), mocked: true });
     if (request.method() !== 'GET' && request.method() !== 'HEAD') {
       mockedPosts += 1;
-      if (url.hostname === 'api.web3forms.com') apiPosts += 1;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, testOnly: true }) });
+      if (url.origin === ORIGIN && url.pathname === '/api/inquiry') apiPosts += 1;
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ ok: false, testOnly: true }) });
     }
     if (url.hostname === 'puerhdirect.ru') {
       let file = path.resolve(dist, '.' + decodeURIComponent(url.pathname));

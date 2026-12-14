@@ -27,11 +27,7 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
       </div>
 
       <form id="inquiry-form" data-inquiry-form data-product-catalog={JSON.stringify(catalogue)} data-inquiry-topics={JSON.stringify(inquiryTopics)}
-        action={import.meta.env.DEV ? "#" : "https://api.web3forms.com/submit"} method="POST" class="contact-form ym-disable-submit">
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="access_key" value="a1ae9002-3a5a-473b-8030-7559a8252650" />
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="from_name" value="PUERH DIRECT — Контакты" />
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="subject" value="Новый запрос с puerhdirect.ru" />
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="redirect" value="false" />
+        action="/api/inquiry" method="POST" enctype="multipart/form-data" class="contact-form ym-disable-submit">
         <input type="checkbox" name="botcheck" class="ym-disable-keys ym-hide-content hidden" style="display:none" tabindex="-1" aria-hidden="true" />
 
         <div id="selected-product" class="selected-product hidden">
@@ -76,16 +72,16 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
             placeholder="Например, ищу мягкий шу пуэр в блинах и два разных ГАБА-чая на пробу."></textarea>
         </div>
         <button type="submit" disabled id="submit-btn" aria-describedby="form-preview" class="contact-submit">Отправить запрос <span aria-hidden="true">↗</span></button>
-        <p class="contact-privacy">Для ответа нам нужен телефон или email. Данные формы передаются через Web3Forms (США). <a href="/privacy/">Конфиденциальность</a></p>
+        <p class="contact-privacy">Для ответа нам нужен телефон или email. Запрос поступит нам по электронной почте через Cloudflare. <a href="/privacy/">Конфиденциальность</a></p>
 
         <p id="form-preview" class="ym-hide-content hidden contact-status contact-preview" role="status" tabindex="-1"></p>
         <div id="form-success" class="ym-hide-content hidden contact-status contact-success" role="status" tabindex="-1">
-          <p><strong>Сервис принял запрос.</strong></p><p>Если захотите уточнить детали, укажите номер запроса в переписке.</p>
+          <p><strong data-delivery-state>Запрос принят к отправке.</strong></p><p>Если захотите уточнить детали, укажите номер запроса в переписке.</p>
           <InquiryReceipt />
         </div>
         <div id="form-error" class="ym-hide-content hidden contact-status contact-error" role="alert" tabindex="-1">
-          <p><strong>Подтверждение не пришло.</strong></p>
-          <p>Данные остались в форме. Попробуйте ещё раз или уточните в Telegram, дошёл ли запрос.</p>
+          <p><strong data-failure-state>Подтверждение не пришло.</strong></p>
+          <p>Данные остались в форме. Если сомневаетесь, дошёл ли запрос, напишите нам в Telegram и укажите его номер, если он есть.</p>
           <InquiryReceipt />
         </div>
         <p data-loading-note class="contact-status">Если кнопка недоступна, напишите нам в Telegram. Для формы нужен JavaScript.</p>

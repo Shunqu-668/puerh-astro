@@ -31,11 +31,20 @@ await context.addInitScript(() => { window.ym = (...args) => window.__metric(arg
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 await context.route('**/*', async route => {
   const url = new URL(route.request().url());
-  if (url.hostname === 'api.web3forms.com') {
+  if (!['GET', 'HEAD'].includes(route.request().method())) {
+    assert.equal(route.request().method(), 'POST');
+    assert.equal(url.href, 'https://puerhdirect.ru/api/inquiry');
     posts++;
     sentPayloads.push(route.request().postDataBuffer()?.toString('utf8') || '');
     if (mode === 'network') return route.abort('failed');
-    return route.fulfill({ status: mode === 'server' ? 500 : 200, contentType: 'application/json', body: mode === 'response' ? 'invalid-json' : JSON.stringify({ success: mode === 'success' }) });
+    const requestId = payloadRequestReference(sentPayloads.at(-1));
+    const ack = { ok: true, requestId, status: mode === 'delivered' ? 'delivered' : 'accepted' };
+    if (mode === 'wrong-reference') ack.requestId = forgedRequestReference;
+    if (mode === 'missing-status') delete ack.status;
+    if (mode === 'unknown-status') ack.status = 'pending';
+    if (mode === 'denied') ack.ok = false;
+    const body = mode === 'response' ? 'invalid-json' : JSON.stringify(mode === 'legacy' ? { success: true } : ack);
+    return route.fulfill({ status: mode === 'server' ? 500 : mode === 'timeout-response' ? 504 : 200, contentType: 'application/json', body });
   }
   if (['puerhdirect.ru', 'localhost'].includes(url.hostname)) {
     let file = path.resolve(dist, '.' + decodeURIComponent(url.pathname));
@@ -114,12 +123,18 @@ try {
   }, forgedRequestReference);
   const retryPayloadStart = sentPayloads.length;
   let retryReference;
-  for (const error of ['server', 'response', 'network']) {
-    mode = error;
+  const retryModes = ['server', 'timeout-response', 'response', 'network', 'legacy', 'wrong-reference', 'missing-status', 'unknown-status', 'denied'];
+  for (const transport of retryModes) {
+    mode = transport;
+    const error = transport === 'timeout-response' ? 'server' : ['server', 'network'].includes(transport) ? transport : 'response';
     const before = goal('pd_form_error').length;
     await page.locator('button[type=submit]').click();
     await page.locator('#form-error').waitFor({ state: 'visible' });
     await waitGoal('pd_form_error', before + 1);
+    if (transport === 'timeout-response') {
+      assert.match(await page.locator('[data-failure-state]').innerText(), /Сохраните номер/);
+      assert.equal(await page.locator('#form-error [data-request-ref]').innerText(), payloadRequestReference(sentPayloads.at(-1)));
+    }
     assert.equal(goal('pd_form_error').at(-1)[3].error_type, error);
     const reference = payloadRequestReference(sentPayloads.at(-1));
     assert.notEqual(reference, forgedRequestReference, 'Visitor-controlled hidden fields cannot override the internal reference');
@@ -136,9 +151,10 @@ try {
   await waitGoal('pd_inquiry_success', 1);
   assert.equal(payloadRequestReference(sentPayloads.at(-1)), retryReference);
   assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, retryReference, 'Accepted request and earlier failed transports have the same reference');
-  assert.deepEqual(sentPayloads.slice(retryPayloadStart).map(payloadRequestReference), Array(4).fill(retryReference));
+  assert.deepEqual(sentPayloads.slice(retryPayloadStart).map(payloadRequestReference), Array(retryModes.length + 1).fill(retryReference));
   await masked();
-  checks.push('Native validation deduplicated, server/malformed/network errors classified, success distinct');
+  assert.match(await page.locator('[data-delivery-state]').innerText(), /приняла запрос к отправке/);
+  checks.push('Validation, network, non-2xx, malformed, obsolete or mismatched receipts never count as success; only a matching accepted or delivered receipt counts');
   for (const event of ['pd_inquiry_click', 'pd_inquiry_start', 'pd_form_error', 'pd_inquiry_success']) {
     const p = goal(event).at(-1)[3];
     assert.equal(p.article_slug, packaging, event);
@@ -147,6 +163,7 @@ try {
   }
   assert.ok(sentPayloads.at(-1).includes(articleUrl(packaging)));
   assert.ok(sentPayloads.at(-1).includes('Сообщество VK'));
+  assert.match(sentPayloads.at(-1), /name="Material"\r?\n\r?\nvk\r?\n/);
   assert.ok(!sentPayloads.at(-1).includes('utm_'));
   assert.equal(await page.evaluate(() => history.state?.pdArticleSource), undefined, 'Accepted form clears attribution from this entry');
   checks.push('VK wall article read, footer CTA, form started, errors and confirmed success; trusted article in delivered payload');
@@ -209,6 +226,7 @@ try {
   assert.equal(goal('pd_sample_success')[0][3].article_channel, 'vk_channel');
   assert.equal(goal('pd_sample_success')[0][3].article_placement, 'body');
   assert.ok(sentPayloads.at(-1).includes(articleUrl(compare)) && sentPayloads.at(-1).includes('Канал VK'));
+  assert.match(sentPayloads.at(-1), /name="Material"\r?\n\r?\nvk_channel\r?\n/);
   checks.push('VK channel body CTA, catalogue, back/forward, product and accepted sample enquiry preserve the first buying click');
 
   // A different article has its own source. Unknown or forged tags never enter metrics.
@@ -239,6 +257,24 @@ try {
   assert.notEqual(directRequestReference, forgedRequestReference, 'Query-supplied references cannot override an internally created reference');
   assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, directRequestReference);
   assert.ok(!sentPayloads.at(-1).includes('/blog/') && !sentPayloads.at(-1).includes('article_slug'));
+  const successesBeforeChanges = goal('pd_inquiry_success').length;
+  await page.locator('[name=name]').fill('MASK_TEST_PERSON_20261021');
+  await page.locator('[name=email]').fill('qa-change@example.invalid');
+  await page.locator('[name=message]').fill('MASK_TEST_FIRST_MESSAGE');
+  mode = 'network';
+  await page.locator('#submit-btn').click();
+  await page.locator('#form-error').waitFor({ state: 'visible' });
+  const previousFailed = payloadRequestReference(sentPayloads.at(-1));
+  await page.locator('[name=message]').fill('MASK_TEST_DIFFERENT_MESSAGE');
+  mode = 'delivered';
+  await page.locator('#submit-btn').click();
+  await page.locator('#form-success').waitFor({ state: 'visible' });
+  await waitGoal('pd_inquiry_success', successesBeforeChanges + 1);
+  const revised = payloadRequestReference(sentPayloads.at(-1));
+  assert.notEqual(previousFailed, revised, 'A substantive revision after an unknown attempt must not reuse its id');
+  assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, revised);
+  assert.match(await page.locator('[data-delivery-state]').innerText(), /сервер PUERH DIRECT принял письмо/);
+  checks.push('Edited inquiries use new references; only latest confirmed form gets a conversion');
   checks.push('Expired, unrecognized channel and forged direct-entry parameters cannot transfer a previous article');
 
   // Real buying navigation is observable without sending arbitrary URLs or text.

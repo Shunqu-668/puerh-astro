@@ -33,12 +33,8 @@ const sampleProducts = products;
         <a href="/contact/?topic=tea-selection&intent=sample&entry=content#inquiry-form">Не знаете, что выбрать? Поможем ↗</a>
         <a href="/catalog/other-tea/">Нужен образец улуна или другого листового чая?</a>
       </div>
-      <form class="ym-disable-submit" id="sample-form" data-inquiry-form action={import.meta.env.DEV ? "#" : "https://api.web3forms.com/submit"} method="POST">
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="access_key" value="a1ae9002-3a5a-473b-8030-7559a8252650" />
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="from_name" value="PUERH DIRECT — Образцы | Samples" />
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="subject" value="Новый запрос образцов с puerhdirect.ru" />
-        <input class="ym-disable-keys ym-hide-content" type="hidden" name="redirect" value="false" />
-        <input type="checkbox" name="botcheck" class="ym-disable-keys ym-hide-content hidden" style="display:none" />
+      <form class="ym-disable-submit" id="sample-form" data-inquiry-form action="/api/inquiry" method="POST" enctype="multipart/form-data">
+        <input type="checkbox" name="botcheck" class="ym-disable-keys ym-hide-content hidden" style="display:none" tabindex="-1" aria-hidden="true" />
         <input class="ym-disable-keys ym-hide-content" type="hidden" name="selected_samples" id="selected-samples-input" value="" />
 
         <div id="sample-counter" aria-live="polite" class="sample-toolbar">
@@ -126,7 +122,7 @@ const sampleProducts = products;
               Комментарий
               <span class="text-gray-400 text-xs ml-1">(необязательно)</span>
             </label>
-            <textarea id="sample-message" name="message" rows="3" class="ym-disable-keys ym-hide-content w-full px-4 py-3 rounded-lg border border-line-strong focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-flame transition text-sm resize-y" placeholder="Дополнительные пожелания..."></textarea>
+            <textarea id="sample-message" name="message" maxlength="2000" rows="3" class="ym-disable-keys ym-hide-content w-full px-4 py-3 rounded-lg border border-line-strong focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-flame transition text-sm resize-y" placeholder="Дополнительные пожелания..."></textarea>
           </div>
         <!-- Submit -->
         <div class="text-center pt-4 border-t border-line">
@@ -134,19 +130,19 @@ const sampleProducts = products;
             Запросить образцы
           </button>
           <p class="sample-note sample-submit-note">Сообщим цену образцов и пересылки до оплаты.</p>
-          <p class="sample-note sample-privacy">Для ответа нам нужен телефон или email. Данные формы передаются через Web3Forms (США). <a href="/privacy/">Конфиденциальность</a></p>
+          <p class="sample-note sample-privacy">Для ответа нам нужен телефон или email. Запрос поступит нам по электронной почте через Cloudflare. <a href="/privacy/">Конфиденциальность</a></p>
         </div>
 
         <p id="form-preview" class="ym-hide-content hidden text-sm text-acid bg-accent-wash border border-line rounded-lg p-4" role="status" tabindex="-1"></p>
         <div id="form-success" role="status" tabindex="-1" class="ym-hide-content hidden text-center p-6 bg-success-wash rounded-xl border border-success/40">
-          <p class="text-success font-semibold text-lg">Сервис принял запрос.</p>
+          <p class="text-success font-semibold text-lg" data-delivery-state>Запрос принят к отправке.</p>
           <p class="text-success text-sm mt-1">Сохраните номер, чтобы уточнить детали в переписке.</p>
           <InquiryReceipt />
         </div>
 
         <div id="form-error" role="alert" tabindex="-1" class="ym-hide-content hidden text-center p-6 bg-error-wash rounded-xl border border-error/40">
-          <p class="text-error font-semibold">Подтверждение не пришло.</p>
-          <p class="text-error text-sm mt-1">Выбранные чаи остались в заявке. Попробуйте ещё раз или уточните в Telegram, дошёл ли запрос.</p>
+          <p class="text-error font-semibold" data-failure-state>Подтверждение не пришло.</p>
+          <p class="text-error text-sm mt-1">Выбранные чаи остались в заявке. Если сомневаетесь, дошёл ли запрос, напишите нам в Telegram и укажите его номер, если он есть.</p>
           <InquiryReceipt />
         </div>
         <p data-loading-note class="sample-note">Если кнопка недоступна, напишите нам в Telegram. Для формы нужен JavaScript.</p>
