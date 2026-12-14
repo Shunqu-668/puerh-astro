@@ -187,11 +187,13 @@
     "/images/product-details/2022-ripe-puerh-brick-gongtingchazhuan-fuguiyuan/0734be980bd06a16.jpg"
   ],
   "2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan": [
+    "/images/products/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/pack-ec3d8e3ba2.webp",
     "/images/product-details/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/af08c7a735e2f4c4.jpg",
     "/images/product-details/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/c17a04bbc86e9465.jpg",
     "/images/product-details/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/e68d1c82de5970f8.jpg"
   ],
   "2023-raw-puerh-cake-niuqichongtian": [
+    "/images/products/2023-raw-puerh-cake-niuqichongtian/pack-feebe9b3b4.webp",
     "/images/product-details/2023-raw-puerh-cake-niuqichongtian/04e325d2cb8b6a7e.jpg",
     "/images/product-details/2023-raw-puerh-cake-niuqichongtian/c668a48766d4836d.jpg",
     "/images/product-details/2023-raw-puerh-cake-niuqichongtian/838b1d35d5df7b64.jpg",
@@ -218,6 +220,7 @@
     "/images/product-details/2024-ripe-puerh-brick-black-pearl-xinwen/c70a39cea26bcaa5.jpg"
   ],
   "2024-ripe-puerh-brick-gongting-xinwen": [
+    "/images/products/2024-ripe-puerh-brick-gongting-xinwen/pack-67028cd497.webp",
     "/images/product-details/2024-ripe-puerh-brick-gongting-xinwen/ed72095adce6f384.jpg",
     "/images/product-details/2024-ripe-puerh-brick-gongting-xinwen/ee74f9f4f72a9c83.jpg",
     "/images/product-details/2024-ripe-puerh-brick-gongting-xinwen/63447665920b5a41.jpg",
@@ -276,5 +279,8 @@
     "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao.jpg",
     "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao_02.jpg",
     "/images/products/other-tea-gaba-gabachagao/other-tea-gaba-gabachagao_03.jpg"
+  ],
+  "2023-ripe-puerh-brick-jinzhenbailian-xinwen": [
+    "/images/products/2023-ripe-puerh-brick-jinzhenbailian-xinwen/pack-7c2b16b2d4.webp"
   ]
 }

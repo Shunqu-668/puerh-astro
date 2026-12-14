@@ -16,7 +16,18 @@ const newSlugs = new Set(fixture.approvedProducts.map(product => product.slug));
 const longzhu = '2017-raw-puerh-tuocha-bulanglongzhu';
 assert.equal(fixture.baselineProducts.length, 42, 'Retain the captured original catalogue, not a smaller replacement baseline');
 assert.equal(fixture.approvedProducts.length, 7, 'Exactly the approved seven-product addition');
-assert.equal(products.length, legacySlugs.size + newSlugs.size);
+const extra = JSON.parse(fs.readFileSync(path.join(root,'scripts/fixtures/catalogue-20261214.json'),'utf8'));
+assert.equal(products.length, legacySlugs.size + newSlugs.size + 1);
+assert.deepEqual(bySlug.get(extra.newProduct.slug),extra.newProduct);
+assert.deepEqual(specsBySlug.get(extra.newProduct.slug),extra.specification);
+assert.equal(extra.specification.grams,200);
+assert.equal(extra.specification.cartonUnits,null);
+assert.equal(extra.reviewedImages.length,4);
+for (const item of extra.reviewedImages) {
+  assert.ok(bySlug.has(item.slug) && galleries[item.slug].includes(item.path));
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'public',item.path))).digest('hex'),item.sha256);
+  assert.ok(alts[item.path]?.trim());
+}
 assert.equal(bySlug.size, products.length, 'Unique product identities');
 assert.equal(specs.length, products.length, 'Every product has one specification record');
 assert.equal(specsBySlug.size, products.length, 'No duplicate specifications');
@@ -99,7 +110,7 @@ if (!process.argv.includes('--source-only')) {
   const puerh = products.filter(product => product.type === 'raw' || product.type === 'ripe');
   assert.deepEqual(new Set(sampleSlugs), new Set(products.map(product => product.slug)), 'Paid-sample selector includes all products, subject to confirmation');
 }
-const result = {atUTC:new Date().toISOString(),status:'PASS',baselinePreserved:legacySlugs.size,added:newSlugs.size,total:products.length,gaba:gaba.length,knownSpecWeights:specs.filter(spec=>spec.grams!==null).length,knownSchemaUnitWeights:products.filter(product=>specsBySlug.get(product.slug).grams!==null&&!product.unitWeightUnconfirmed).length,originalImages:fixture.installedImages.length,excludedLabelImages:fixture.excludedImages.length,checkedRenderedProducts,sourceOnly:process.argv.includes('--source-only')};
+const result = {atUTC:new Date().toISOString(),status:'PASS',baselinePreserved:legacySlugs.size,added:newSlugs.size,supplierEdition:1,refreshed:3,total:products.length,gaba:gaba.length,knownSpecWeights:specs.filter(spec=>spec.grams!==null).length,knownSchemaUnitWeights:products.filter(product=>specsBySlug.get(product.slug).grams!==null&&!product.unitWeightUnconfirmed).length,originalImages:fixture.installedImages.length,excludedLabelImages:fixture.excludedImages.length,checkedRenderedProducts,sourceOnly:process.argv.includes('--source-only')};
 console.log(JSON.stringify(result,null,2));
 const outIndex = process.argv.indexOf('--out');
 if (outIndex !== -1) {

@@ -62,6 +62,7 @@ const blogCount = fs.readdirSync(path.join(root, 'src/content/blog')).filter(nam
 const commercialTeas = JSON.parse(fs.readFileSync(path.join(root, 'src/data/commercial-teas.json'), 'utf8'));
 const specs = JSON.parse(fs.readFileSync(path.join(root, 'src/data/catalog-specs.json'), 'utf8'));
 const sourceSpecs = JSON.parse(fs.readFileSync(path.join(root, '../research/upstream-20260910/spec-candidates.json'), 'utf8'));
+const supplierUpdate = JSON.parse(fs.readFileSync(path.join(root, 'scripts/fixtures/catalogue-20261214.json'), 'utf8'));
 const approvedAdditions = JSON.parse(fs.readFileSync(path.join(root, '../research/com-sync-20261207/source/facts-and-media.json'), 'utf8')).products;
 const productSource = fs.readFileSync(path.join(root, 'src/data/products.ts'), 'utf8');
 const sourceProducts = [...productSource.matchAll(/\{[^{}]*\bslug["']?\s*:\s*["']([^"']+)["'][^{}]*\}/g)].map(match => ({
@@ -87,15 +88,19 @@ const gabaSlugs = new Set(gabaProducts.map(product => product.slug));
 const sampleSlugsExpected = sourceProducts.map(product => product.slug);
 assert.equal(sourceSpecs.products.length, 42, 'Keep the original captured42 supplier records as an unchanged legacy cohort');
 assert.equal(approvedAdditions.length, 7, 'Only the seven authorized source products are added');
-assert.equal(specs.items.length, sourceSpecs.products.length + approvedAdditions.length);
+assert.equal(specs.items.length, sourceSpecs.products.length + approvedAdditions.length + 1);
 assert.equal(gabaSlugs.size, 6, 'Five loose-leaf GABA positions and one separately described extract');
-assert.equal(sampleSlugsExpected.length, 49, 'The sample picker includes 43 puerhs plus all six GABA products without promising a pack size');
+assert.equal(sampleSlugsExpected.length, 50, 'The sample picker includes 44 puerhs plus all six GABA products without promising a pack size');
 assert.ok(specs.items.some(spec => spec.slug === longzhuSlug), 'Expected the source record with unconfirmed unit weight');
 assert.equal(new Set(specs.items.map(s => s.slug)).size, specs.items.length);
 for (const spec of specs.items) {
   const source = sourceSpecs.products.find(s => s.slug === spec.slug);
   if (source) {
     assert.deepEqual([spec.grams, spec.cartonUnits, spec.source], [source.unitWeightGrams, source.unitsPerCartonCandidate, source.source], `Original supplier facts must remain exact for ${spec.slug}`);
+  } else if (spec.slug === supplierUpdate.newProduct.slug) {
+    assert.deepEqual(spec,supplierUpdate.specification);
+    const {slug,type,year}=supplierUpdate.newProduct;
+    assert.deepEqual(sourceProducts.find(p=>p.slug===spec.slug),{slug,type,year});
   } else {
     const added = approvedAdditions.find(item => item.slug === spec.slug);
     assert.ok(added, `Unreviewed new source record ${spec.slug}`);
@@ -133,7 +138,10 @@ for (const spec of specs.items) {
     assert.ok(html.includes('Фасовка') && html.includes('Уточним перед заказом'), 'Show an actionable unknown packing format');
     assert.doesNotMatch(html, /(?:undefined|null)\s*(?:г|шт\.)|NaN/, 'No unknown numeric placeholders');
   } else {
-    assert.ok(html.includes(spec.grams + ' г') && html.includes(spec.cartonUnits + ' шт.'), `Missing verified measures for ${spec.slug}`);
+    if (spec.slug === supplierUpdate.newProduct.slug) {
+      assert.equal(spec.cartonUnits,null);
+      assert.ok(html.includes('200 г') && !html.includes('null шт.') && html.includes('уточним по партии'));
+    } else assert.ok(html.includes(spec.grams + ' г') && html.includes(spec.cartonUnits + ' шт.'), `Missing verified measures for ${spec.slug}`);
     assert.equal(productData.weight.value, spec.grams, spec.slug);
     assert.equal(productData.weight.unitCode, 'GRM', spec.slug);
   }
@@ -279,7 +287,7 @@ try {
   assert.ok(await page.locator('[data-catalog-item]:visible').count() > 0);
   assert.ok(await page.locator('[data-catalog-item]:visible').evaluateAll(items => items.every(i => i.dataset.kind === 'raw' && i.dataset.shape === 'cake')));
   checks.push('catalogue search, combined filters, empty/reset, reload/back and category controls');
-  checks.push('original42 supplier specifications remain exact; seven approved additions preserve fresh source facts, unknown GABA units and22 original photos');
+  checks.push('original42 supplier specifications remain exact; seven approved additions and one supplier edition preserve fresh source facts, unknown GABA units and22 original photos');
   await page.goto('https://puerhdirect.ru/catalog/');
   await page.locator('#tea-type').selectOption('gaba');
   const gabaCataloguePaths = await page.locator('[data-catalog-item]:visible a.product-card').evaluateAll(links => links.map(link => link.getAttribute('href')));

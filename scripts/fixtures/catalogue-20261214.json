@@ -1,0 +1,42 @@
+{
+  "newProduct": {
+    "year": 2023,
+    "type": "ripe",
+    "shape": "brick",
+    "slug": "2023-ripe-puerh-brick-jinzhenbailian-xinwen",
+    "nameRu": "Цзиньчжэнь Байлянь Синьвэнь",
+    "nameEn": "Jinzhen Bailian Xinwen",
+    "origin": "Lincang",
+    "heroPhoto": "/images/products/2023-ripe-puerh-brick-jinzhenbailian-xinwen/pack-7c2b16b2d4.webp",
+    "descRu": "Шу пуэр Цзиньчжэнь Байлянь 2023 года, коробка 200 г. Сравните с выпуском 2012 года и запросите цену на пробную коробку или партию."
+  },
+  "specification": {
+    "slug": "2023-ripe-puerh-brick-jinzhenbailian-xinwen",
+    "grams": 200,
+    "cartonUnits": null,
+    "source": "review:20261214-xinwen-jzb",
+    "sourceDate": "2026-12-14T13:06:00.000Z"
+  },
+  "reviewedImages": [
+    {
+      "slug": "2024-ripe-puerh-brick-gongting-xinwen",
+      "path": "/images/products/2024-ripe-puerh-brick-gongting-xinwen/pack-67028cd497.webp",
+      "sha256": "67028cd49744343ee4e89c9c0a073a61d4f8a062a0cbe7d46204a60028b767cb"
+    },
+    {
+      "slug": "2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan",
+      "path": "/images/products/2022-ripe-puerh-brick-gongtingchazhuan-paperbox-fuguiyuan/pack-ec3d8e3ba2.webp",
+      "sha256": "ec3d8e3ba296fbaf77cc7241d1507c5e0acef4e02c1fd6d7fbf086352aeff9d6"
+    },
+    {
+      "slug": "2023-ripe-puerh-brick-jinzhenbailian-xinwen",
+      "path": "/images/products/2023-ripe-puerh-brick-jinzhenbailian-xinwen/pack-7c2b16b2d4.webp",
+      "sha256": "7c2b16b2d4eef630d9fd6e350074af5c4d8f0eba4d305a5262a74792bff3c8b4"
+    },
+    {
+      "slug": "2023-raw-puerh-cake-niuqichongtian",
+      "path": "/images/products/2023-raw-puerh-cake-niuqichongtian/pack-feebe9b3b4.webp",
+      "sha256": "feebe9b3b4e753f0d5e20e9d864e6337bf7b2b547c7e46a96518f82892be9e33"
+    }
+  ]
+}

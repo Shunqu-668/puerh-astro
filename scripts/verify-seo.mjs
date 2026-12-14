@@ -103,7 +103,9 @@ for (const file of files) {
     } else {
       check(specsHtml.includes('Год выпуска'), route, 'Existing dated puerh specifications missing');
       check(product.weight?.value === spec?.grams && product.weight?.value > 0 && product.weight?.unitCode === 'GRM', route, 'Source-verified product weight missing or changed');
-      check(['Вес единицы', 'В коробке'].every(label => specsHtml.includes(label)), route, 'Verified unit and carton specifications missing');
+      if (slug === '2023-ripe-puerh-brick-jinzhenbailian-xinwen') {
+        check(spec.cartonUnits===null && specsHtml.includes('Вес единицы') && !specsHtml.includes('В коробке'),route,'200g unit with no confirmed shipping carton');
+      } else check(['Вес единицы', 'В коробке'].every(label => specsHtml.includes(label)), route, 'Verified unit and carton specifications missing');
     }
     if (slug === '2006-ripe-puerh-brick-puerzicha') {
       check(product.manufacturer === undefined, route, 'Do not merge manufacturer and distributor into an independently verified factory');

@@ -16,11 +16,13 @@ if (data.items.length !== products.length || catalogSpecs.size !== products.leng
 for (const product of products) {
   const spec = catalogSpecs.get(product.slug)!;
   const positiveInteger = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0;
+  const reviewedBox = product.slug === '2023-ripe-puerh-brick-jinzhenbailian-xinwen' && spec.source === 'review:20261214-xinwen-jzb'
+    && spec.grams === 200 && spec.cartonUnits === null;
   if ((spec.grams !== null && !positiveInteger(spec.grams)) || (spec.cartonUnits !== null && !positiveInteger(spec.cartonUnits))
-    || (product.type !== 'gaba' && (spec.grams === null || spec.cartonUnits === null))
+    || (product.type !== 'gaba' && !reviewedBox && (spec.grams === null || spec.cartonUnits === null))
     || (spec.packingOptionsGrams !== undefined && (!spec.packingOptionsGrams.length || !spec.packingOptionsGrams.every(positiveInteger) || new Set(spec.packingOptionsGrams).size !== spec.packingOptionsGrams.length))
     || (spec.gradeOptions !== undefined && (!spec.gradeOptions.length || spec.gradeOptions.some(value => typeof value !== 'string' || !value.trim())))
-    || spec.source !== `https://puerhdirect.com/catalog/${product.slug}/` || !Number.isFinite(Date.parse(spec.sourceDate))) {
+    || (!reviewedBox && spec.source !== `https://puerhdirect.com/catalog/${product.slug}/`) || !Number.isFinite(Date.parse(spec.sourceDate))) {
     throw new Error(`Invalid or untraceable catalogue specifications: ${product.slug}`);
   }
 }
