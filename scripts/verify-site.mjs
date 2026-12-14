@@ -165,12 +165,11 @@ async function localInquiry(request, delivered) {
   const headers = await request.allHeaders();
   const req = new Request(request.url(), { method: request.method(), body: payload, headers });
   const fields = await req.clone().formData();
-  const timestamp = Number(fields.get('startedAt'));
+  assert.ok(Number(fields.get('elapsedMs')) >= 1000 && Number(fields.get('elapsedMs')) <= 86_400_000);
   const calls = [];
   const handle = createInquiryHandler({
-    // Remove typing speed as a source of flakiness. Server time validation
-    // itself is tested independently.
-    clock: () => timestamp + 2000,
+    // Production duration validation must not depend on a buyer wall clock.
+    clock: () => Date.now() + 120_000,
     sendFetch: async (url, init) => {
       calls.push({ url, mail: JSON.parse(init.body) });
       return Response.json({ success: true, errors: [], result: {
@@ -190,7 +189,7 @@ async function localInquiry(request, delivered) {
   assert.equal(mail.to, emailRecipient);
   assert.ok(!mail.cc && !mail.bcc, 'A single server-selected recipient');
   assert.equal(mail.reply_to, fields.get('email') || undefined);
-  assert.equal(mail.subject, fields.has('Selected samples') ? 'Новый запрос образцов с puerhdirect.ru' : 'Новый запрос с puerhdirect.ru');
+  assert.equal(mail.subject, (fields.has('Selected samples') ? 'Новый запрос образцов с puerhdirect.ru' : 'Новый запрос с puerhdirect.ru') + ' [' + fields.get('Request reference') + ']');
   assert.ok(mail.text.includes('Request reference: ' + fields.get('Request reference')));
   for (const name of ['Page', 'Name', 'Phone', 'email', 'Request entry', 'Inquiry topic', 'Order type', 'Quote for', 'Delivery', 'Destination', 'Postal code', 'Material', 'Article', 'Article channel', 'Message', 'Selected samples', 'Items and quantities']) {
     if (fields.has(name)) {
@@ -218,7 +217,7 @@ await context.route('**/*', async route => {
     const receipt = await localInquiry(route.request(), transport === 'delay');
     if (transport === 'delay') await new Promise(resolve => setTimeout(resolve, 300));
     if (transport === 'network-error') return route.abort();
-    if (transport === 'error') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' });
+    if (transport === 'error') return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(receipt) });
   }
   if (['puerhdirect.ru', 'localhost'].includes(url.hostname)) {
@@ -555,7 +554,13 @@ try {
   await page.locator('#submit-btn').click();
   await page.locator('#form-error:not(.hidden)').waitFor();
   assert.equal(await page.locator('[name="message"]').inputValue(), 'LOCAL TEST QUESTION');
-  checks.push('network failure preserves input');
+  assert.equal(await page.locator('#submit-btn').isDisabled(),true);
+  const beforeRetry = posts.length;
+  await page.locator('#inquiry-form').evaluate(f=>f.requestSubmit());
+  assert.equal(posts.length,beforeRetry,'No automatic duplicate after losing the connection');
+  await page.locator('[data-unlock]').click();
+  assert.equal(posts.length,beforeRetry);
+  checks.push('Network failure preserves input and requires confirmation before a manual retry');
   mode = 'delay';
   await page.locator('#submit-btn').click();
   assert.equal(await page.locator('#submit-btn').isDisabled(), true);
@@ -678,7 +683,8 @@ try {
     assert.ok(expectedGoals.includes(event[2]), 'Only declared business-event goals');
     const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(event[2]) ||
       (event[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(event[3].error_type));
-    const permittedKeys = [...sharedGoalKeys, ...(specificGoalKeys[event[2]] || []), ...(receiptEligible ? ['request_ref'] : [])];
+    const permittedKeys = [...sharedGoalKeys, ...(specificGoalKeys[event[2]] || []), ...(receiptEligible ? ['request_ref'] : []), ...(['pd_inquiry_success','pd_sample_success'].includes(event[2]) ? ['delivery_state'] : [])];
+    if (['pd_inquiry_success','pd_sample_success'].includes(event[2])) assert.ok(['accepted','delivered'].includes(event[3].delivery_state));
     assert.ok(Object.keys(event[3]).every(k => permittedKeys.includes(k)), 'Only allowlisted non-personal context');
     if (event[3].request_ref !== undefined) assert.match(event[3].request_ref, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, 'Only a request-scoped UUIDv4 may join transport receipts');
     if (event[3].traffic_type !== undefined) assert.equal(event[3].traffic_type, 'qa', 'No inferred visitor-identity labels');
@@ -753,6 +759,11 @@ try {
   await page.locator('#form-error:not(.hidden)').waitFor();
   assert.equal(await page.locator('#count').innerText(), '1');
   assert.equal(await page.locator('[name="contact"]').inputValue(), '+7 000 000-00-00');
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+  await page.locator('[data-copy-inquiry]').click();
+  const sampleText=await page.locator('[data-summary-text]').inputValue();
+  assert.ok(sampleText.includes(remainingSlug) && sampleText.includes('+7 000 000-00-00'));
+  await page.evaluate(()=>Reflect.deleteProperty(navigator,'clipboard'));
   mode = 'success';
   await page.locator('#submit-btn').click();
   await page.locator('#form-success:not(.hidden)').waitFor();
@@ -832,6 +843,14 @@ try {
   await page.locator('#submit-btn').click();
   await page.locator('#form-error:not(.hidden)').waitFor();
   const failedRef = await page.locator('#form-error [data-request-ref]').innerText();
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>window.copiedQA=v}}));
+  await page.locator('[data-copy-inquiry]').click();
+  const mixedText=await page.evaluate(()=>window.copiedQA);
+  assert.ok([failedRef,'8 блинов','QA_PRIVATE_CITY',...mixedSlugs].every(v=>mixedText.includes(v)));
+  assert.ok(!(await page.locator('#form-error a').evaluateAll(links=>links.map(a=>a.href).join(' '))).includes('QA_PRIVATE_CITY'));
+  assert.equal(posts.length,beforeMixed+1,'Copy must never dispatch mail');
+  await page.evaluate(()=>Reflect.deleteProperty(navigator,'clipboard'));
+  await screenshot('recovery-mixed-quote.png');
   assert.ok(failedRef && posts.at(-1).body.includes(failedRef), 'Failure receipt is the actual attempted request reference');
   assert.equal(await page.locator('[name=destination]').inputValue(), 'QA_PRIVATE_CITY');
   assert.equal(await page.locator('[data-quote-quantity]').first().inputValue(), '8 блинов');
@@ -1204,7 +1223,7 @@ try {
     const names = [...post.body.matchAll(/name="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(names).size, names.length, 'Form fields cannot repeat');
     assert.ok(!names.some(key => ['access_key', 'subject', 'redirect', 'from_name', 'recipient', 'to', 'from', 'reply_to'].includes(key)));
-    assert.match(post.body, /name="startedAt"\r?\n\r?\n\d{13}\r?\n/);
+    assert.match(post.body, /name="elapsedMs"\r?\n\r?\n\d{4,8}\r?\n/);
     assert.ok(names.length > 0 && names.every(name => /^[\x20-\x7E]+$/.test(name)), 'Email field names must be ASCII; Russian customer values remain unchanged');
   }
   checks.push('ASCII email field headings with intact Russian tea names, topics and values');

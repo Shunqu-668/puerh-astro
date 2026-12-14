@@ -7,6 +7,7 @@ import { catalogSearchText } from "../lib/catalog-search";
 import QuotePicker from "../components/QuotePicker.astro";
 import InquiryPreferences from "../components/InquiryPreferences.astro";
 import InquiryDraft from "../components/InquiryDraft.astro";
+import InquiryRecovery from "../components/InquiryRecovery.astro";
 import InquiryReceipt from "../components/InquiryReceipt.astro";
 const catalogue = products.map(product => ({ slug: product.slug, name: productInquiryLabel(product), search: catalogSearchText(product) }));
 ---
@@ -81,8 +82,9 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
         </div>
         <div id="form-error" class="ym-hide-content hidden contact-status contact-error" role="alert" tabindex="-1">
           <p><strong data-failure-state>Подтверждение не пришло.</strong></p>
-          <p>Данные остались в форме. Можно написать нам на <!--email_off--><a href="mailto:info@puerhdirect.ru" class="underline">info@puerhdirect.ru</a><!--/email_off--> или в Telegram. Укажите номер запроса, если он есть.</p>
+          <p>Напишите нам на <!--email_off--><a href="mailto:info@puerhdirect.ru" class="underline">info@puerhdirect.ru</a><!--/email_off--> или в Telegram. Если у вас есть номер запроса, укажите его в сообщении.</p>
           <InquiryReceipt />
+          <InquiryRecovery />
         </div>
         <p data-loading-note class="contact-status">Если кнопка недоступна, напишите нам в Telegram. Для формы нужен JavaScript.</p>
         <InquiryDraft />

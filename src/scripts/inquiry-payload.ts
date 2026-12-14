@@ -2,14 +2,14 @@ import type { PurchaseSource } from './article-source';
 import { quoteEntries, quoteTrades, quoteIntents, deliveryChoices } from './quote-data';
 
 /** Send only the public form contract. The mail handler owns all delivery settings. */
-export function inquiryPayload(form: HTMLFormElement, startedAt: number, article?: PurchaseSource, material?: string): FormData {
+export function inquiryPayload(form: HTMLFormElement, elapsedMs: number, article?: PurchaseSource, material?: string): FormData {
   const source = new FormData(form);
   const body = new FormData();
   const copy = (key: string, label = key) => {
     const value = source.get(key);
     if (typeof value === 'string' && value.trim()) body.set(label, value.trim());
   };
-  body.set('startedAt', String(startedAt));
+  body.set('elapsedMs', String(elapsedMs));
   copy('botcheck');
   if (material && ['vk', 'vk_channel', 'catalog_pdf', 'telegram'].includes(material)) body.set('Material', material);
   body.set('Request type', form.id === 'sample-form' ? 'Запрос образцов' : 'Запрос с сайта');

@@ -82,13 +82,13 @@ assert.equal(sent.length,2);
 const notice=sent[0];
 assert.equal(notice.to,env.EMAIL_TO);assert.equal(notice.reply_to,contact.email);
 assert.equal(notice.from,'inquiry@puerhdirect.ru');
-assert.equal(notice.subject,'Новый запрос с puerhdirect.ru');
+assert.equal(notice.subject,'Новый запрос с puerhdirect.ru ['+contact['Request reference']+']');
 for(const k of ['Request reference','Order type','Quote for','Delivery','Destination','Postal code','Name','email','Material','Article','Article channel'])assert.ok(notice.text.includes(contact[k]),k);
 assert.match(notice.text,/3 блина/);assert.match(notice.text,/Рубин/);
 assert.doesNotMatch(notice.text,/botcheck|startedAt|local-only|access_key/);
 assert.equal(notice.html,undefined);
 assert.equal((await call(handler(()=>json(receipt({delivered:[],queued:[env.EMAIL_TO]}))),sample,200)).status,'accepted');
-assert.equal(sent.at(-1).reply_to,undefined);assert.match(sent.at(-1).subject,/образцов/);
+assert.equal(sent.at(-1).reply_to,undefined);assert.equal(sent.at(-1).subject,'Новый запрос образцов с puerhdirect.ru ['+sample['Request reference']+']');
 assert.ok(sent.at(-1).text.includes('7571')&&sent.at(-1).text.includes('экстракт')&&sent.at(-1).text.includes(sample.Phone));
 const beforeRedirect=sent.length;
 await call(handler(()=>Response.redirect('https://example.invalid/no-mail',307)),sample,503);
@@ -96,7 +96,7 @@ assert.equal(sent.length,beforeRedirect+1,'Never follow a mail redirect');
 let before=sent.length;
 for(const change of [
   {Name:'   '},{email:''},{email:'bad@@example.org'},{email:'one@example.org\nCc: two@example.org'},{Phone:'567'},
-  {botcheck:'on'},{startedAt:String(time-1)},{startedAt:'abc'},{startedAt:String(time-86_400_001)},
+  {botcheck:'on'},{startedAt:String(time-1)},{startedAt:'abc'},{startedAt:String(time-900)},
   {'Request reference':'Invalid'},{'Order type':'invalid'},{'Request entry':'user@unknown.invalid'},
   {'Quote for':'unknown'},{Material:'user@example.invalid'},{'Article channel':'unsupported'},
   {Article:site+'/blog/test/?personal=1'},{Page:site+'/contact/?name=private'},
@@ -178,6 +178,32 @@ for(let n=0;n<12;n++) await call(h,contact,200);
 await call(h,contact,429);assert.equal(sent.length,before+1);
 now+=61000;
 await call(h,contact,200);assert.equal(sent.length,before+1);
+for(const type of [contact,sample]){
+  // Previously deployed clients and new duration-based clients.
+  for(const startedAt of [time-25*3600000,time+90000]) await call(handler(),{...type,startedAt:String(startedAt)},200);
+  h=handler();before=sent.length;
+  await call(h,type,200);
+  now+=16*60000;
+  await call(h,type,200);assert.equal(sent.length,before+1,'Avoid a repeat after the old window expires');
+  now=time;
+  const current={...type,startedAt:undefined,elapsedMs:'30000'};
+  for(const offset of [-120_000,120_000,25*3600_000]){
+    now=time+offset;h=handler();before=sent.length;
+    await call(h,current,200);
+    await call(h,{...current,elapsedMs:'86400000',Material:undefined,Article:undefined,'Article channel':undefined},200);
+    assert.equal(sent.length,before+1);
+    await call(h,{...current,Message:'edited'},409);
+  }
+  now=time;
+  for(const elapsedMs of ['0','1','999','-222','1.23','86400001','abc',undefined])await call(handler(),{...current,elapsedMs},400);
+  await call(handler(),{...current,startedAt:String(time-5000)},400);
+  let attempts=0;
+  h=handler(()=>{if(++attempts===1)throw Error('offline');return json(receipt());});
+  await call(h,current,504);await call(h,current,504);assert.equal(attempts,1);
+  const retry={headers:{'x-inquiry-retry':'checked'}};
+  await Promise.all([call(h,current,200,retry),call(h,current,200,retry)]);
+  await call(h,current,200,retry);assert.equal(attempts,2);
+}
 if(fs.existsSync('dist/contact/index.html')){
   assert.deepEqual(JSON.parse(fs.readFileSync('dist/_routes.json','utf8')),{version:1,include:['/api/inquiry'],exclude:[]});
   for(const page of ['contact','sample','privacy']){

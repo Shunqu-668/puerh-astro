@@ -17,10 +17,11 @@ function createRequestReference(): string {
 
 export type InquiryAttempt = { fingerprint: string; reference: string };
 
-// Local to the form. Never persist the body, hash or reference for later visits.
+// Local to the form. Only an unresolved random reference may survive a reload in this tab.
 export async function attemptFor(body: FormData, previous?: InquiryAttempt): Promise<InquiryAttempt> {
   const entries: [string, string][] = [];
-  body.forEach((value, key) => { if (typeof value === 'string') entries.push([key, value]); });
+  const metadata = new Set(['startedAt','elapsedMs','Article','Article channel','Material','Request entry']);
+  body.forEach((value, key) => { if (typeof value === 'string' && !metadata.has(key)) entries.push([key, value]); });
   const bytes = new TextEncoder().encode(JSON.stringify(entries));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const fingerprint = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');

@@ -144,12 +144,18 @@ try {
     assert.equal(goal('pd_form_error').at(-1)[3].request_ref, reference, 'Transport error correlates with the actual attempted payload');
     assert.equal(goal('pd_inquiry_success').length, 0);
     await masked();
+    assert.equal(await page.locator('#submit-btn').isDisabled(),true);
+    assert.equal(await page.locator('[data-unconfirmed]').isVisible(),true);
+    const beforeUnlock=sentPayloads.length;
+    await page.locator('[data-unlock]').click();
+    assert.equal(sentPayloads.length,beforeUnlock);
   }
   mode = 'success';
   await page.locator('button[type=submit]').click();
   await page.locator('#form-success').waitFor({ state: 'visible' });
   await waitGoal('pd_inquiry_success', 1);
   assert.equal(payloadRequestReference(sentPayloads.at(-1)), retryReference);
+  assert.equal(goal('pd_inquiry_success').at(-1)[3].delivery_state,'accepted');
   assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, retryReference, 'Accepted request and earlier failed transports have the same reference');
   assert.deepEqual(sentPayloads.slice(retryPayloadStart).map(payloadRequestReference), Array(retryModes.length + 1).fill(retryReference));
   await masked();
@@ -265,6 +271,7 @@ try {
   await page.locator('#submit-btn').click();
   await page.locator('#form-error').waitFor({ state: 'visible' });
   const previousFailed = payloadRequestReference(sentPayloads.at(-1));
+  await page.locator('[data-new-request]').click();
   await page.locator('[name=message]').fill('MASK_TEST_DIFFERENT_MESSAGE');
   mode = 'delivered';
   await page.locator('#submit-btn').click();
@@ -273,10 +280,74 @@ try {
   const revised = payloadRequestReference(sentPayloads.at(-1));
   assert.notEqual(previousFailed, revised, 'A substantive revision after an unknown attempt must not reuse its id');
   assert.equal(goal('pd_inquiry_success').at(-1)[3].request_ref, revised);
+  assert.equal(goal('pd_inquiry_success').at(-1)[3].delivery_state,'delivered');
   assert.match(await page.locator('[data-delivery-state]').innerText(), /сервер PUERH DIRECT принял письмо/);
   checks.push('Edited inquiries use new references; only latest confirmed form gets a conversion');
   checks.push('Expired, unrecognized channel and forged direct-entry parameters cannot transfer a previous article');
 
+  // Interrupted mail stays marked through reload in the same tab, never saving the body.
+  await page.goto('https://puerhdirect.ru/contact/');
+  await page.setViewportSize({width:320,height:710});
+  const startsAtAmount=goal('pd_inquiry_start').length;
+  await page.locator('[data-quote-details] summary').click();
+  const firstChoices=await page.locator('[data-choice]').evaluateAll(list=>list.slice(0,3).map(x=>x.dataset.choice));
+  for(const slug of firstChoices.slice(0,2)) await page.locator('[data-choice="'+slug+'"]').click();
+  await page.locator('[data-quote-quantity]').first().fill('2,5 кг');
+  await page.locator('[data-quote-quantity]').last().fill('12 шт.');
+  await page.locator('[data-quote-item] [data-quote-remove]').first().click();
+  await page.locator('[data-choice="'+firstChoices[2]+'"]').click();
+  await page.locator('[data-quote-done]').click();
+  await waitGoal('pd_inquiry_start',startsAtAmount+1);
+  await page.locator('[name=name]').fill('MASK_TEST_RELOAD');
+  await page.locator('[name=email]').fill('qa-unconfirmed@example.invalid');
+  mode='timeout-response';
+  const oldPostCount=posts;
+  await page.locator('#submit-btn').click();
+  await page.locator('[data-unconfirmed]').waitFor({state:'visible'});
+  const interrupted=payloadRequestReference(sentPayloads.at(-1));
+  assert.equal(posts,oldPostCount+1);
+  assert.equal(await page.locator('#submit-btn').isDisabled(),true);
+  assert.equal(await page.locator('.draft-note').isVisible(),false);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.locator('#form-error').screenshot({path:path.join(root,'artifacts/recovery-timeout-mobile.png'),animations:'disabled'});
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+  await page.locator('[data-copy-inquiry]').click();
+  const summary=await page.locator('[data-summary-text]').inputValue();
+  assert.ok(summary.includes(firstChoices[1]+') — 12 шт.')&&summary.includes(firstChoices[2]+') — количество уточню'));
+  assert.ok(summary.includes(interrupted)&&!summary.includes('2,5 кг')&&!summary.includes(firstChoices[0]));
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([sessionStorage,localStorage,location.href])),/MASK_TEST_RELOAD|qa-unconfirmed|12 шт/);
+  const marker=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pdUnconfirmed:contact')));
+  assert.deepEqual(Object.keys(marker).sort(),['at','id']);assert.equal(marker.id,interrupted);
+  await page.reload();
+  await page.locator('[data-unconfirmed]').waitFor({state:'visible'});
+  assert.equal(await page.locator('#form-error [data-request-ref]').innerText(),interrupted);
+  assert.equal(await page.locator('[data-copy-inquiry]').isVisible(),false);
+  assert.equal(await page.locator('#submit-btn').isDisabled(),true);
+  await page.locator('[data-new-request]').click();
+  assert.equal(posts,oldPostCount+1);
+  assert.equal(await page.locator('#submit-btn').isDisabled(),false);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('pdUnconfirmed:contact')),null);
+  checks.push('Mobile timeout and reload guard with reference only, mixed quantities stay attached to products through removal and addition, manual copy never sends');
+  await page.setViewportSize({width:1366,height:900});
+  await page.goto('https://puerhdirect.ru/contact/');
+  await page.locator('[name=name]').fill('MASK_TEST_RESET');
+  await page.locator('[name=contact]').fill('+7 000 000-00-00');
+  await page.evaluate(()=>{
+    const clock=Date.now;
+    Date.now=()=>clock()+120_000;
+    const normal=performance.now.bind(performance);
+    Object.defineProperty(performance,'now',{value:()=>normal()+25*3600000,configurable:true});
+    window.ym=()=>{throw Error('mocked analytics outage');};
+    document.querySelector('#inquiry-form').reset=()=>{throw Error('mocked reset failure');};
+  });
+  mode='delivered';
+  await page.locator('#submit-btn').click();
+  await page.locator('#form-success').waitFor({state:'visible'});
+  assert.equal(await page.locator('#form-error').isVisible(),false);
+  assert.match(sentPayloads.at(-1),/name="elapsedMs"\r?\n\r?\n86400000/);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('pdUnconfirmed:contact')),null);
+  assert.equal(posts,oldPostCount+2);
+  checks.push('A day-old tab and fast device clock submit correctly, and a confirmed response survives an offline counter and reset exception');
   // Real buying navigation is observable without sending arbitrary URLs or text.
   let navigationBefore = goal('pd_navigation').length;
   await page.goto('https://puerhdirect.ru/');
@@ -554,7 +625,8 @@ try {
 
   for (const c of calls.filter(x => x[1] === 'reachGoal')) {
     const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(c[2]) || (c[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(c[3].error_type));
-    const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type','items','entry','intent','trade','selection','material', ...(receiptEligible ? ['request_ref'] : [])];
+    const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type','items','entry','intent','trade','selection','material', ...(receiptEligible ? ['request_ref'] : []), ...(['pd_inquiry_success','pd_sample_success'].includes(c[2]) ? ['delivery_state'] : [])];
+    if (['pd_inquiry_success','pd_sample_success'].includes(c[2])) assert.ok(['accepted','delivered'].includes(c[3].delivery_state));
     assert.ok(Object.keys(c[3]).every(k => allowed.includes(k)));
     if (c[3].request_ref !== undefined) assert.match(c[3].request_ref, requestReferencePattern);
     assert.doesNotMatch(JSON.stringify(c), /MASK_TEST|mask-test|@example|\+7 000|\?/);

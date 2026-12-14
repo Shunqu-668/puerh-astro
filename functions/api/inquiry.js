@@ -14,7 +14,7 @@ const LIMITS = {
   'Request reference': 36, 'Request type': 50, 'Request entry': 20, 'Order type': 60, 'Quote for': 60,
   Delivery: 70, Name: 120, Phone: 40, email: 254, 'Inquiry topic': 200, Product: 300, SKU: 150,
   'Selected samples': 2000, 'Items and quantities': 18000, Destination: 160, 'Postal code': 16,
-  Message: 2000, Page: 60, Article: 225, 'Article channel': 30, Material: 20, startedAt: 13, botcheck: 20,
+  Message: 2000, Page: 60, Article: 225, 'Article channel': 30, Material: 20, startedAt: 13, elapsedMs: 9, botcheck: 20,
 };
 const CHOICES = {
   'Request entry': ['header','product','sticky','catalog','article','content','footer','service','direct'],
@@ -109,9 +109,18 @@ async function readFields(request) {
 
 function validate(f, now) {
   check(!f.botcheck && REFERENCE.test(f['Request reference']) && f.Name);
-  check(/^\d{13}$/.test(f.startedAt));
-  const age = now - Number(f.startedAt);
-  check(age >= 1000 && age <= 24*60*MINUTE);
+  // Current clients report elapsed time from their monotonic clock, capped at a day.
+  // Accept the old timestamp contract for clients still on a previous deployment.
+  if (Object.hasOwn(f,'elapsedMs')) {
+    check(!Object.hasOwn(f,'startedAt') && /^\d{4,8}$/.test(f.elapsedMs));
+    check(Number(f.elapsedMs) >= 1000 && Number(f.elapsedMs) <= 24*60*MINUTE);
+  } else {
+    check(/^\d{13}$/.test(f.startedAt));
+    const age = now - Number(f.startedAt);
+    // Old tabs may be older than a day or ahead of server time. A negative
+    // wall-clock difference does not measure how fast a form was filled.
+    check(age < 0 || age >= 1000);
+  }
   check(f.Phone || f.email);
   if (f.Phone) check(/^[+()\d\s.-]+$/.test(f.Phone) && /^\d{7,15}$/.test(f.Phone.replace(/\D/g,'')));
   if (f.email) check(validEmail(f.email));
@@ -158,7 +167,7 @@ function buildMail(f, samples) {
   }
   return {
     from: SENDER, to: RECIPIENT, ...(f.email ? { reply_to: f.email } : {}),
-    subject: samples ? 'Новый запрос образцов с puerhdirect.ru' : 'Новый запрос с puerhdirect.ru',
+    subject: (samples ? 'Новый запрос образцов с puerhdirect.ru' : 'Новый запрос с puerhdirect.ru') + ' [' + f['Request reference'] + ']',
     text: lines.join('\n'),
   };
 }
@@ -199,7 +208,7 @@ async function digest(value) {
 }
 
 // In-memory only, bounded and local to the serving isolate. This is not an inbox.
-// Keep uncertain outcomes briefly so a lost acknowledgement cannot trigger an immediate second send.
+// Keep only a digest, dispatch time and receipt so a lost acknowledgement does not trigger a duplicate.
 export function createInquiryHandler({sendFetch = (...args) => fetch(...args), clock = Date.now} = {}) {
   // Maintenance-only HEAD. No messages, recipient lookup or quota details.
   // Never trust a caller-supplied URL, request body or headers for this fetch.
@@ -253,13 +262,27 @@ export function createInquiryHandler({sendFetch = (...args) => fetch(...args), c
       const id = fields['Request reference'];
       const ready = mailConfig(env);
       if (ready !== 'configured') return response(503, undefined, ready);
-      const fingerprint = await digest(JSON.stringify(Object.entries(fields).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)));
+      // Timing and attribution may change on a retry. They do not change the order.
+      const fingerprint = await digest(JSON.stringify(Object.entries(fields).filter(([key]) =>
+        !['startedAt','elapsedMs','Article','Article channel','Material','Request entry'].includes(key)).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)));
       const previous = attempts.get(id);
       if (previous && previous.fingerprint !== fingerprint) return response(409);
-      if (!previous) {
+      // A retry after an ambiguous outcome requires an explicit user decision.
+      // Never replace an in-flight or successful receipt, including concurrent retries.
+      if (previous && request.headers.get('x-inquiry-retry') === 'checked' &&
+          (await previous.result).code === 504 && attempts.get(id) === previous) {
+        attempts.delete(id);
+      }
+      if (!attempts.has(id)) {
+        // Keep recent receipts for a full day when capacity permits. The
+        // bounded cache can retire the oldest settled entry after 15 minutes.
+        if (attempts.size >= MAX_PENDING) {
+          const oldest = attempts.entries().next().value;
+          if (oldest && oldest[1].started + 15*MINUTE <= now) attempts.delete(oldest[0]);
+        }
         check(attempts.size<MAX_PENDING,429);
         const result = send(env,buildMail(fields,samples),sendFetch);
-        attempts.set(id,{fingerprint,result,until:now+15*MINUTE});
+        attempts.set(id,{fingerprint,result,started:now,until:now+24*60*MINUTE});
         // Keep the very same 15s delivery alive if the buyer closes the tab.
         // Still await it below: scheduling a task is never a successful receipt.
         context.waitUntil?.(result);

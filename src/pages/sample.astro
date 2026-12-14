@@ -8,6 +8,7 @@ import { teaProfiles } from '../data/tea-profiles';
 import { catalogSearchText } from "../lib/catalog-search";
 import InquiryPreferences from "../components/InquiryPreferences.astro";
 import InquiryDraft from "../components/InquiryDraft.astro";
+import InquiryRecovery from "../components/InquiryRecovery.astro";
 import InquiryReceipt from "../components/InquiryReceipt.astro";
 const sampleProducts = products;
 ---
@@ -142,8 +143,9 @@ const sampleProducts = products;
 
         <div id="form-error" role="alert" tabindex="-1" class="ym-hide-content hidden text-center p-6 bg-error-wash rounded-xl border border-error/40">
           <p class="text-error font-semibold" data-failure-state>Подтверждение не пришло.</p>
-          <p class="text-error text-sm mt-1">Выбранные чаи остались в заявке. Пришлите список на <!--email_off--><a href="mailto:info@puerhdirect.ru" class="underline">info@puerhdirect.ru</a><!--/email_off--> или в Telegram. Укажите номер запроса, если он есть.</p>
+          <p>Напишите нам на <!--email_off--><a href="mailto:info@puerhdirect.ru" class="underline">info@puerhdirect.ru</a><!--/email_off--> или в Telegram. Если у вас есть номер запроса, укажите его в сообщении.</p>
           <InquiryReceipt />
+          <InquiryRecovery />
         </div>
         <p data-loading-note class="sample-note">Если кнопка недоступна, напишите нам в Telegram. Для формы нужен JavaScript.</p>
         <InquiryDraft />
