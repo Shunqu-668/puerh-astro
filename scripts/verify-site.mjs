@@ -1173,6 +1173,7 @@ try {
   await noStoragePage.close();
   for (const route of ['contact', 'sample']) {
     const source = fs.readFileSync(path.join(dist, route, 'index.html'), 'utf8');
+    assert.match(source, /id="form-error"[^]*?<!--email_off--><a href="mailto:info@puerhdirect\.ru" class="underline"(?: data-astro-cid-[a-z0-9]+)?>info@puerhdirect\.ru<\/a><!--\/email_off-->/, 'A failed form must offer direct contact via the role mailbox without putting visitor data in the URL');
     assert.doesNotMatch(source, /web3forms|access_key|name="(?:redirect|subject|from_name)"/i);
     assert.match(source, /<form\b[^>]*action="\/api\/inquiry"[^>]*method="POST"[^>]*enctype="multipart\/form-data"/);
     assert.match(source, /name="botcheck"/);

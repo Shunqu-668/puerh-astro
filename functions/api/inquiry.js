@@ -43,9 +43,15 @@ function mailConfig(env) {
 }
 
 async function rejection(res) {
-  let code;
-  try { code = (await res.json())?.errors?.[0]?.code; } catch { /* Do not echo the response. */ }
-  if (code === 10208) return 'recipient-restricted';
+  let code, tag;
+  try {
+    const error = (await res.json())?.errors?.[0];
+    code = Number(error?.code);
+    tag = error?.message;
+  } catch { /* Do not echo the response. */ }
+  if (code === 10101 || code === 10103) return 'authentication-failed';
+  if (code === 10105 || code === 10203 || code === 10207) return 'sending-disabled';
+  if (code === 10208 || tag === 'email.sending.error.email.recipient_plan_restricted') return 'recipient-restricted';
   if (code === 10205) return 'address-suppressed';
   if (code === 10204) return 'sender-unavailable';
   if (res.status === 429) return 'provider-busy';
@@ -177,7 +183,7 @@ async function send(env, mail, sendFetch) {
       // workerd supports manual or follow. Reject a 3xx below, before any
       // redirect can forward the token or message to a different host.
       method:'POST',redirect:'manual',signal:controller.signal,
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+env.EMAIL_API_TOKEN},
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+env.EMAIL_API_TOKEN.trim()},
       body:JSON.stringify(mail),
     });
     if (!result.ok) return result.status >= 500 ? {code:504} : {code:503, reason:await rejection(result)};
@@ -195,11 +201,41 @@ async function digest(value) {
 // In-memory only, bounded and local to the serving isolate. This is not an inbox.
 // Keep uncertain outcomes briefly so a lost acknowledgement cannot trigger an immediate second send.
 export function createInquiryHandler({sendFetch = (...args) => fetch(...args), clock = Date.now} = {}) {
+  // Maintenance-only HEAD. No messages, recipient lookup or quota details.
+  // Never trust a caller-supplied URL, request body or headers for this fetch.
+  let cachedHealth;
+  async function mailHealth(env) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const res = await sendFetch('https://api.cloudflare.com/client/v4/accounts/' + env.CF_ACCOUNT_ID + '/email/sending/limits', {
+        method:'GET', redirect:'manual', signal:controller.signal,
+        headers:{Authorization:'Bearer ' + env.EMAIL_API_TOKEN.trim()},
+      });
+      if (!res.ok) return [401,403].includes(res.status) ? 'service-denied' : 'service-unknown';
+      const data = await res.json();
+      if (data?.success !== true || !data.result) return 'service-unknown';
+      if (data.result.usage?.over_quota === true) return 'service-limited';
+      if (data.result.recipient_mode === 'verified_only') return 'service-verified-only';
+      return data.result.recipient_mode === 'arbitrary' ? 'service-authorized' : 'service-unknown';
+    } catch { return 'service-unknown'; }
+    finally { clearTimeout(timer); }
+  }
   const attempts = new Map(), windows = new Map();
   function clean(map,now) { for (const [k,v] of map) if (v.until <= now) map.delete(k); }
   return async function handle(context) {
     const {request,env} = context;
     try {
+      if (request.method === 'HEAD' && request.url === SITE + '/api/inquiry' &&
+          request.headers.get('x-inquiry-check') === 'mail' && mailConfig(env) === 'configured') {
+        const now = clock();
+        if (!cachedHealth || now >= cachedHealth.until) {
+          cachedHealth = {until:now + 15*MINUTE, result:mailHealth(env)};
+        }
+        return new Response(null, {status:405, headers:{
+          'cache-control':'private, no-store', allow:'POST', 'x-inquiry-state':await cachedHealth.result,
+        }});
+      }
       if (request.method !== 'POST') return response(405, undefined, mailConfig(env));
       const url = new URL(request.url);
       check(ORIGINS.has(url.origin) && url.pathname === '/api/inquiry' && !url.search,403);

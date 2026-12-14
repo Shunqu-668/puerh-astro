@@ -239,6 +239,7 @@ function setupInquiries() {
         });
         if (!response.ok) {
           failure = 'server';
+          if (response.status === 503) feedback = 'Не удалось отправить запрос. Свяжитесь с нами напрямую.';
           if (response.status === 504) feedback = 'Подтверждение задерживается. Сохраните номер запроса.';
           if (response.status === 429) feedback = 'Слишком много попыток. Попробуйте позже.';
           if ([400, 413, 415].includes(response.status)) feedback = 'Проверьте контактные данные и объём сообщения.';

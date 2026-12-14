@@ -127,7 +127,33 @@ for(const [overrides,expected] of [[{},'configured'],[{EMAIL_TO:'other@example.i
   assert.deepEqual(await check.json(),{ok:false});
 }
 assert.equal(sent.length,before,'The configuration check must not send any mail');
-for(const [code,expected] of [[10208,'recipient-restricted'],[10205,'address-suppressed'],[10204,'sender-unavailable'],[10102,'provider-denied']]){
+{
+  const calls=[];
+  let answer = json({success:true,result:{recipient_mode:'verified_only',usage:{over_quota:false}}});
+  const service = createInquiryHandler({clock:()=>now,sendFetch:async (url,options)=>{
+    calls.push([url,options.method,options.redirect,options.body,Object.keys(options.headers)]);
+    return answer;
+  }});
+  const check=(url=target,method='HEAD',flag='mail',config=env)=>service({
+    request:new Request(url,{method,headers:{'x-inquiry-check':flag}}),env:config,
+  });
+  for(const args of [[target+'?x=1'],[target,'GET'],[target,'HEAD','other'],[target,'HEAD','mail',{}]]) {
+    assert.equal((await check(...args)).status,405);
+  }
+  assert.equal(calls.length,0);
+  for(const res of await Promise.all([check(),check()])){
+    assert.equal(res.headers.get('x-inquiry-state'),'service-verified-only');
+    assert.equal(await res.text(),'');
+    assert.equal(res.status,405);
+  }
+  assert.deepEqual(calls,[['https://api.cloudflare.com/client/v4/accounts/'+env.CF_ACCOUNT_ID+'/email/sending/limits','GET','manual',undefined,['Authorization']]]);
+  now+=16*60_000;
+  answer=json({errors:[{message:'private'}]},403);
+  assert.equal((await check()).headers.get('x-inquiry-state'),'service-denied');
+  assert.equal(calls.length,2);
+  now-=16*60_000;
+}
+for(const [code,expected] of [[10208,'recipient-restricted'],[10205,'address-suppressed'],[10204,'sender-unavailable'],[10102,'provider-denied'],[10101,'authentication-failed'],['10208','recipient-restricted'],[10203,'sending-disabled']]){
   const check=await handler(()=>json({errors:[{code,message:'Private test message'}]},403))({request:req(sample),env});
   assert.equal(check.status,503);
   assert.equal(check.headers.get('x-inquiry-state'),expected);
