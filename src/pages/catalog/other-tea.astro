@@ -11,7 +11,7 @@ const inquiryHref = '/contact/?topic=other-tea#inquiry-form';
   description="Подбираем в Китае улун, зелёный, красный, белый и жасминовый чай. Начните с названия или фото упаковки. Обсудим цену партии и условия платных образцов."
   path="/catalog/other-tea/" image="/images/images/about-selection.webp" imagePosition="center 54%" eyebrow="ЛИСТОВОЙ ЧАЙ"
   actionTitle="Какой чай вам посчитать?" actionText="Запросить цену партии"
-  actionHref={inquiryHref} sampleHref={inquiryHref} sampleLabel="Уточнить условия образца"
+  actionHref={inquiryHref} sampleHref={inquiryHref.replace('#inquiry-form', '&intent=sample&entry=service#inquiry-form')} sampleLabel="Уточнить условия образца"
 >
   <div slot="hero-action" class="leaf-hero-action"><CTAButton href={inquiryHref}>Узнать оптовую цену на чай</CTAButton></div>
   <section class="info-split">

@@ -1,5 +1,5 @@
 # PUERH DIRECT
-Пуэр оптом для России. Wholesale puerh inquiries for Russia.
+Китайский чай оптом из Китая. Chinese tea wholesale inquiries.
 
 ## Условия / Terms
 - Фиксированного минимального объёма обычного оптового заказа нет. Чай, количество, наличие и упаковка подтверждаются в предложении.
@@ -12,9 +12,12 @@
 
 ## Страницы
 - [Главная](https://puerhdirect.ru/)
-- [Каталог](https://puerhdirect.ru/catalog/): 42 позиции пуэра; список не подтверждает текущий складской остаток.
+- [Каталог](https://puerhdirect.ru/catalog/): 49 позиций (43 пуэра, 5 листовых чаёв ГАБА и 1 экстракт ГАБА); список не подтверждает текущий складской остаток.
 - [Шу пуэр](https://puerhdirect.ru/catalog/ripe-puerh/)
 - [Шэн пуэр](https://puerhdirect.ru/catalog/raw-puerh/)
+- [ГАБА, включая ча гао](https://puerhdirect.ru/catalog/gaba-tea/)
+- [Рассыпной пуэр](https://puerhdirect.ru/catalog/loose-puerh/)
+- [Другой листовой чай](https://puerhdirect.ru/catalog/other-tea/) и [чайная посуда](https://puerhdirect.ru/catalog/teaware/) подбираются по запросу.
 - [Образцы](https://puerhdirect.ru/sample/): выбор до пяти позиций для запроса.
 - [Свой бренд](https://puerhdirect.ru/private-label/)
 - [Вопросы](https://puerhdirect.ru/faq/)

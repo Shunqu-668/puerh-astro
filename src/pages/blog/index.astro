@@ -5,9 +5,11 @@ import CoverHero from "../../components/CoverHero.astro";
 import SelectionHelp from "../../components/SelectionHelp.astro";
 import { articlePaths } from "../../data/article-paths";
 import { articleMedia } from "../../data/article-media";
+import { heroAttrs, readingPhotos, thumbAttrs } from "../../lib/reading-images";
 import "../../styles/editorial.css";
 
 const posts = await getCollection("blog");
+const { photos } = await readingPhotos;
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 const description = "Как выбрать китайский чай для магазина, сравнить образцы, заказать свою упаковку и договориться о следующей поставке.";
@@ -29,13 +31,13 @@ const firstRead = posts.find(post => post.id === 'kitayskiy-chay-dlya-magazina')
 
   <div class="shell reading-index">
     {firstRead && <a class="reading-feature" href={`/blog/${firstRead.id}/`}>
-      <img src={articleMedia[firstRead.id].src} alt={articleMedia[firstRead.id].alt} width="800" height="600" loading="lazy" />
+      <img {...heroAttrs(photos, articleMedia[firstRead.id].src, 'feature')} alt={articleMedia[firstRead.id].alt} loading="lazy" />
       <div><h2>{firstRead.data.title}</h2><p>{firstRead.data.description}</p><span class="reading-link">Как заказать чай у нас →</span></div>
     </a>}
     <div class="reading-grid">
       {posts.filter(post => post !== firstRead).map(post => <article class="reading-card"><a href={`/blog/${post.id}/`}>
         <div class="reading-card-top">
-          {articleMedia[post.id] && <img src={articleMedia[post.id].src} alt="" width="88" height="88" loading="lazy" />}
+          {articleMedia[post.id] && <img {...thumbAttrs(photos, articleMedia[post.id].src, 88)} alt="" />}
           <div><h2>{post.data.title}</h2><span class="reading-card-meta">{articlePaths[post.id]?.category || 'О пуэре'}</span></div>
         </div><p>{post.data.description}</p>
         <span class="reading-link">Читать статью →</span>

@@ -1,5 +1,6 @@
+import { catalogAssistance, teaSearchMatcher } from './tea-search';
+
 const initialized = new WeakSet<HTMLElement>();
-const normalize = (value: string) => value.toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
 function setupCatalog() {
   document.querySelectorAll<HTMLElement>('[data-catalog-browser]').forEach(root => {
     if (initialized.has(root)) return;
@@ -14,6 +15,14 @@ function setupCatalog() {
     const count = root.querySelector<HTMLElement>('[data-result-count]')!;
     const reset = root.querySelector<HTMLButtonElement>('[data-reset-filters]')!;
     const empty = root.querySelector<HTMLElement>('.catalog-empty')!;
+    const emptyTitle = empty.querySelector('h2')!;
+    const emptyHint = empty.querySelector('p')!;
+    const categoryLink = empty.querySelector<HTMLAnchorElement>('[data-service-page]')!;
+    const inquiryLink = empty.querySelector<HTMLAnchorElement>('[data-service-quote]')!;
+    const defaultTitle = emptyTitle.textContent;
+    const defaultHint = emptyHint.textContent;
+    const defaultAction = inquiryLink.textContent;
+    const defaultHref = inquiryLink.href;
     const toggle = root.querySelector<HTMLButtonElement>('[data-toggle-filters]')!;
     function expandFilters(expanded: boolean) {
       root.dataset.filtersExpanded = String(expanded);
@@ -22,17 +31,30 @@ function setupCatalog() {
     }
     toggle.addEventListener('click', () => expandFilters(root.dataset.filtersExpanded !== 'true'));
     function apply(writeUrl = true) {
-      const words = normalize(query.value).split(/\s+/).filter(Boolean);
+      const matches = teaSearchMatcher(query.value);
       let found = 0;
       items.forEach(item => {
         const match = (!type?.value || item.dataset.kind === type.value) &&
           (!shape.value || item.dataset.shape === shape.value) &&
-          words.every(word => normalize(item.dataset.search || '').includes(word));
+          matches(item.dataset.search || '');
         item.hidden = !match;
         if (match) found++;
       });
       count.textContent = String(found);
       empty.hidden = found > 0;
+      if (!found) {
+        const service = catalogAssistance(query.value);
+        categoryLink.hidden = !service;
+        if (service) categoryLink.href = service.page;
+        else categoryLink.removeAttribute('href');
+        categoryLink.textContent = service ? service.label + ' →' : '';
+        emptyTitle.textContent = service ? 'Подберём по запросу' : defaultTitle;
+        emptyHint.textContent = service?.hint || defaultHint;
+        inquiryLink.textContent = service?.action || defaultAction;
+        inquiryLink.href = service
+          ? '/contact/?topic=' + service.topic + '&intent=quote&entry=catalog#inquiry-form'
+          : defaultHref;
+      }
       reset.hidden = !query.value && !type?.value && !shape.value && !sort.value;
       const ordered = [...items];
       if (sort.value) {

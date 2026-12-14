@@ -15,8 +15,12 @@ interface Props {
   thumbnail?: boolean;
 }
 
-const { src, alt, fallback, class: className = "", loading = "lazy", width, height, sizes = '(min-width: 1280px) 384px, (min-width: 768px) 50vw, 100vw', thumbnail = false } = Astro.props;
-const responsive = responsivePhoto(src, thumbnail);
+const { src, alt, fallback, class: className = "", loading = "lazy", width, height, sizes, thumbnail = false } = Astro.props;
+// Lazy cards use their computed CSS width when supported. Fallback matches
+// the four/two-column grid and the horizontal layout on very narrow screens.
+const card = loading === 'lazy' && !thumbnail && !sizes;
+const cardSizes = 'auto, (min-width: 1280px) 291px, (min-width: 1024px) calc(25vw - 29px), (min-width: 640px) calc(50vw - 30px), (min-width: 360px) calc(50vw - 22px), 112px';
+const responsive = responsivePhoto(src, thumbnail, card);
 
 const srcLower = src.toLowerCase();
 const srcIsWebP = srcLower.endsWith(".webp");
@@ -35,7 +39,7 @@ const intrinsic = width && height ? { width, height } : await imageDimensions(we
   <img
     src={responsive?.src || imgSrc}
     srcset={responsive?.srcset}
-    sizes={responsive ? sizes : undefined}
+    sizes={responsive ? sizes || (card ? cardSizes : '100vw') : undefined}
     alt={alt}
     class={className}
     loading={loading}

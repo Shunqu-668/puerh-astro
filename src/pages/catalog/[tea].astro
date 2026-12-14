@@ -8,12 +8,13 @@ export function getStaticPaths() {
 }
 const { tea } = Astro.props;
 const path = `/catalog/${tea.slug}/`;
+const sampleHref = `/contact/?topic=${tea.topic}&intent=sample&entry=service#inquiry-form`;
 const inquiryHref = `/contact/?topic=${tea.topic}#inquiry-form`;
 ---
 <InformationPage title={tea.title} description={tea.description} path={path}
   image="/images/images/about-selection.webp" eyebrow="ПОДБОР В КИТАЕ"
-  actionTitle="Начать подбор чая" actionText={tea.action} actionHref={inquiryHref}
-  sampleHref={inquiryHref} sampleLabel={tea.sampleAction}>
+  actionTitle="Что хотите попробовать?" actionText={tea.action} actionHref={inquiryHref}
+  sampleHref={sampleHref} sampleLabel={tea.sampleAction}>
   <div slot="hero-action" class="commercial-hero-action"><CTAButton href={inquiryHref}>{tea.action}</CTAButton></div>
   <section class="commercial-intro">
     <p>{tea.lead}</p>
@@ -32,8 +33,8 @@ const inquiryHref = `/contact/?topic=${tea.topic}#inquiry-form`;
   <section class="info-section commercial-copy">
     <h2>{tea.offerHeading}</h2>
     <p>{tea.offer}</p>
-    <p>Заказ комплектуем в Китае. Для расчёта до города получения назовите город; маршрут, расходы и срок согласуем отдельно. Если используете своего экспедитора, уточним место передачи ему груза.</p>
-    <p><a class="info-link" href={inquiryHref}>{tea.sampleAction} →</a></p>
+    <p>Заказ комплектуем в Китае. Чтобы узнать стоимость доставки, укажите страну и город. Проверим возможный маршрут и сроки. Если используете своего экспедитора, уточним место передачи ему груза.</p>
+    <p><a class="info-link" href={sampleHref}>{tea.sampleAction} →</a></p>
     <div class="commercial-example">
       <h3>Можно написать так</h3>
       <blockquote>{tea.example}</blockquote>

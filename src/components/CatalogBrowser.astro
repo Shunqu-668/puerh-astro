@@ -3,17 +3,17 @@ import ProductCard from './ProductCard.astro';
 import SelectionHelp from './SelectionHelp.astro';
 import { type Product, typeLabels, shapeLabels } from '../data/products';
 import { catalogSpecs } from '../data/catalog-specs';
-import { teaProfiles } from '../data/tea-profiles';
+import { catalogSearchText } from '../lib/catalog-search';
 interface Props { products: Product[]; fixedType?: Product['type']; }
 const { products, fixedType } = Astro.props;
 const availableTypes = [...new Set(products.map(product => product.type))];
 const availableShapes = [...new Set(products.map(product => product.shape))];
 ---
-<div data-catalog-browser>
+<div data-catalog-browser data-fixed-type={fixedType}>
   <form class="catalog-controls" role="search" hidden>
     <div class="catalog-search">
       <div class="catalog-search-heading"><label for="tea-search" class="form-label">Найти чай</label><button type="button" data-toggle-filters aria-expanded="false" aria-controls="tea-filter-kind tea-filter-shape tea-sort-control">Фильтры и сортировка</button></div>
-      <input id="tea-search" type="search" name="q" class="ym-disable-keys ym-hide-content form-input" placeholder="Название, год, вкус или фабрика" autocomplete="off" />
+      <input id="tea-search" type="search" name="q" class="ym-disable-keys ym-hide-content form-input" placeholder={fixedType === 'gaba' ? 'Например, смола ГАБА или Цзя Е' : fixedType === 'raw' ? 'Например, шэн в блинах 357 г' : 'Например, шу в блинах 357 г'} autocomplete="off" />
     </div>
     <div id="tea-filter-kind" class="catalog-filter-field" hidden={!!fixedType}>
     {!fixedType && <>
@@ -41,14 +41,17 @@ const availableShapes = [...new Set(products.map(product => product.shape))];
     </div>
   </div>
   <div class="catalog-grid">
-    {products.map(p => <div data-catalog-item data-year={p.year} data-weight={p.unitWeightUnconfirmed ? undefined : catalogSpecs.get(p.slug)!.grams ?? undefined} data-kind={p.type} data-shape={p.shape} data-search={[p.nameRu, p.nameEn, p.year, typeLabels[p.type].ru, shapeLabels[p.shape].ru, p.unitWeightUnconfirmed ? undefined : catalogSpecs.get(p.slug)!.grams, ...(catalogSpecs.get(p.slug)!.packingOptionsGrams || []), ...(catalogSpecs.get(p.slug)!.gradeOptions || []), teaProfiles[p.slug].maker, ...teaProfiles[p.slug].notes, teaProfiles[p.slug].occasion].filter(value => value !== undefined && value !== null).join(' ')}>
+    {products.map(p => <div data-catalog-item data-year={p.year} data-weight={p.unitWeightUnconfirmed ? undefined : catalogSpecs.get(p.slug)!.grams ?? undefined} data-kind={p.type} data-shape={p.shape} data-search={catalogSearchText(p)}>
       <ProductCard product={p} />
     </div>)}
   </div>
   <div class="catalog-empty" hidden>
-    <h2>Такой чай не найден</h2>
-    <p>Попробуйте другое название или сбросьте фильтры.</p>
-    <a href="/contact/?topic=tea-selection#inquiry-form">Спросить о чае, которого нет в каталоге →</a>
+    <h2>По вашему запросу ничего не нашлось</h2>
+    <p>Попробуйте сбросить фильтры. Если ищете конкретный чай, пришлите название или фото упаковки.</p>
+    <div class="flex flex-wrap justify-center gap-x-7 gap-y-3">
+      <a data-service-page hidden></a>
+      <a data-service-quote href="/contact/?topic=tea-selection&intent=quote&entry=catalog#inquiry-form">Спросить о чае, которого нет в каталоге →</a>
+    </div>
   </div>
 </div>
 <SelectionHelp type={fixedType} />

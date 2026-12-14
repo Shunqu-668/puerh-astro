@@ -97,7 +97,7 @@ for (const file of files) {
       check(!Object.hasOwn(product, 'weight') && !Object.hasOwn(product, 'manufacturer'), route, 'Unverified GABA weight/manufacturer introduced');
       check(!specsHtml.includes('Год выпуска') && !(product.additionalProperty || []).some(item => item.name === 'Год выпуска'), route, 'Undated GABA tea must not acquire a production year');
       check(!/<dt[^>]*>\s*(?:Вес единицы|В коробке)\s*<\/dt>/iu.test(specsHtml), route, 'Unverified GABA unit/carton presented as a confirmed specification');
-      check(specsHtml.includes('Фасовка') && specsHtml.includes('По согласованию с заказом'), route, 'Unknown GABA packing must give a usable order-confirmation path');
+      check(specsHtml.includes('Фасовка') && specsHtml.includes('Уточним перед заказом'), route, 'Unknown GABA packing must give a usable order-confirmation path');
       check(product.category === 'ГАБА' && crawlHtml.includes('/catalog/gaba-tea/'), route, 'GABA product must retain its category and static purchase path');
       if (slug.endsWith('gabachagao')) check(specsHtml.includes('Состав и вес кубика') && crawlHtml.includes('Уточним для выбранного варианта до заказа'), route, 'Extract composition and cube mass are still unknown');
     } else {
@@ -163,7 +163,7 @@ for (const category of ['raw-puerh', 'ripe-puerh']) {
   check(html.includes('id="buying-guide"') && html.includes('/blog/shu-i-shen-puer-raznica/') && html.includes('/faq/#minimum-order'), category, 'Static category guidance or source links missing');
 }
 const gabaCategoryHtml = fs.readFileSync(path.join(dist, 'catalog/gaba-tea/index.html'), 'utf8');
-check([...gabaSlugs].every(slug => gabaCategoryHtml.includes(`/catalog/product/${slug}/`)) && gabaCategoryHtml.includes('/catalog/other-tea/') && gabaCategoryHtml.includes('/contact/?topic=other-tea#inquiry-form'), 'gaba-tea', 'All reviewed GABA products need static category discovery and a relevant inquiry entry');
+check([...gabaSlugs].every(slug => gabaCategoryHtml.includes(`/catalog/product/${slug}/`)) && gabaCategoryHtml.includes('/catalog/other-tea/') && gabaCategoryHtml.includes('/contact/?topic=gaba-tea#inquiry-form'), 'gaba-tea', 'All reviewed GABA products need static category discovery and a relevant inquiry entry');
 const report = {date:new Date().toISOString(),mode:baseline?'before':'after',pages:rows.length,indexable:indexable.length,products:rows.filter(r=>r.product).length,articles:rows.filter(r=>r.article).length,sitemapUrls:sitemapUrls.length,issues,warnings,limitations:['Local validation only: no live indexing or ranking verification',`${catalogueSpecs.length} inquiry-only products have no price/reviews and are not eligible for Google Product rich snippets on this basis`,'Existing verification and Metrica IDs require account ownership confirmation'],rows};
 fs.mkdirSync(path.join(root,'artifacts'), {recursive:true});
 fs.writeFileSync(path.join(root,'artifacts',baseline?'seo-before.json':'seo-verification.json'),JSON.stringify(report,null,2));

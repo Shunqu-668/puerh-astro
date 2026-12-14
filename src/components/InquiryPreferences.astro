@@ -1,0 +1,55 @@
+---
+import { quoteIntents, quoteTrades, deliveryChoices } from '../scripts/quote-data';
+interface Props { sample?: boolean }
+const { sample = false } = Astro.props;
+---
+<div class="inquiry-preferences" hidden data-preferences>
+  <div class="intent-fields">
+    <label>Что вам нужно?
+      <select name="intent" class="form-input ym-disable-keys ym-hide-content">
+        {Object.entries(quoteIntents).filter(([key]) => !sample || key !== 'quote').map(([key, label]) =>
+          <option value={key}>{label}</option>)}
+      </select>
+    </label>
+    <label>Какой заказ?
+      <select name="trade" class="form-input ym-disable-keys ym-hide-content">
+        {Object.entries(quoteTrades).map(([key, label]) => <option value={key}>{label}</option>)}
+      </select>
+    </label>
+  </div>
+  <p data-paid-note hidden>Образцы платные. До оплаты уточним, какой чай есть для пробы, его вес, цену и стоимость пересылки.</p>
+  <details data-delivery-panel>
+    <summary>Доставка или свой перевозчик</summary>
+    <label>Как передать заказ?
+      <select name="delivery" class="form-input ym-disable-keys ym-hide-content">
+        <option value="">Пока не знаю</option>
+        {Object.keys(deliveryChoices).map((key) => <option value={key}>{key === 'forwarder' ? 'Свой перевозчик' : 'Расчёт доставки'}</option>)}
+      </select>
+    </label>
+    <div class="delivery-fields">
+      <label>Страна и город
+        <input id={sample ? 'sample-destination' : 'contact-destination'} name="destination" type="text" maxlength="160" autocomplete="off" class="form-input ym-disable-keys ym-hide-content" placeholder="Куда отправить заказ?" />
+      </label>
+      <label>Индекс
+        <input name="postal_code" type="text" maxlength="16" autocomplete="postal-code" class="form-input ym-disable-keys ym-hide-content" placeholder="Если знаете" />
+      </label>
+    </div>
+    <p>Точный адрес пока не нужен. Если у вас есть перевозчик в Китае, укажите город его склада.</p>
+  </details>
+</div>
+<style>
+  .inquiry-preferences { container-type: inline-size; text-align: left; }
+  .intent-fields, .delivery-fields { display: grid; gap: .75rem; }
+  @container(min-width: 430px) {
+    .intent-fields { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+    .delivery-fields { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); }
+  }
+  label { display: block; min-width: 0; color: #dedfe2; font-size: .82rem; font-weight: 600; }
+  select, input { display:block; padding: .5rem .6rem; min-height: 44px; margin-top: 5px; font-weight: 400; }
+  p { color: #bfc3ca; margin-top: .6rem; font-size: .8rem; line-height: 1.5; }
+  details { margin-top: 6px; }
+  summary { color: #e8ad73; font-size: .85rem; cursor: pointer; padding: .7rem 0; min-height:44px; }
+  details[open] { border-bottom: 1px solid #45484e; padding-bottom: 1rem; }
+  .delivery-fields { margin-top: .75rem; }
+  :global(#sample-form) .inquiry-preferences { margin-top: 1rem; }
+</style>

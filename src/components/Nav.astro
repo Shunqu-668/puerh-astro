@@ -1,9 +1,12 @@
 ---
 import BrandLogo from './BrandLogo.astro';
+const sku = Astro.url.pathname.match(/^\/catalog\/product\/([a-z0-9-]+)\/$/)?.[1];
+const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=header' : '';
+const quote = context ? '/contact/' + context + '&intent=quote#inquiry-form' : '/contact/#inquiry-form';
 const navItems = [
   { href: "/catalog/", ru: "Каталог", en: "Catalog" },
   { href: "/catalog/other-tea/", ru: "Листовой чай", en: "Leaf tea" },
-  { href: "/sample/", ru: "Образцы", en: "Samples" },
+  { href: context ? '/sample/' + context + '&intent=sample' : '/sample/', ru: "Образцы", en: "Samples" },
   { href: "/private-label/", ru: "Под своим брендом", en: "Private label" },
   { href: "/about/", ru: "О нас", en: "About" },
   { href: "/blog/", ru: "Блог", en: "Blog" },
@@ -26,7 +29,7 @@ const active = (href: string) => currentPath === href.replace(/\/$/, "") || curr
         ))}
       </nav>
       <div class="flex items-center gap-3">
-        <a href="/contact/#inquiry-form" class="nav-quote">Запросить цену</a>
+        <a href={quote} class="nav-quote" data-product={sku} data-quote-nav={quote}>Запросить цену</a>
         <button id="menu-btn" type="button" class="lg:hidden p-2 text-ink" aria-label="Меню" aria-controls="mobile-menu" aria-expanded="false">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path id="menu-icon-open" stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -36,7 +39,7 @@ const active = (href: string) => currentPath === href.replace(/\/$/, "") || curr
       </div>
     </div>
     <nav id="mobile-menu" class="hidden lg:hidden pb-4 max-h-[calc(100dvh-4rem)] overflow-y-auto" aria-label="Мобильная навигация">
-      {[...navItems, { href: "/faq/", ru: "Вопросы и ответы", en: "FAQ" }, { href: "/contact/", ru: "Контакты / Запросить цену", en: "Contact" }].map(item => (
+      {[...navItems, { href: "/faq/", ru: "Вопросы и ответы", en: "FAQ" }, { href: context ? quote : "/contact/", ru: "Контакты / Запросить цену", en: "Contact" }].map(item => (
         <a href={item.href} aria-current={active(item.href) ? "page" : undefined} class="block px-3 py-3 rounded-md text-sm text-ink hover:bg-accent-wash">
           {item.ru}
         </a>
@@ -45,6 +48,7 @@ const active = (href: string) => currentPath === href.replace(/\/$/, "") || curr
   </div>
 </header>
 <script>
+  import '../scripts/quote-actions';
   let navEvents: AbortController | undefined;
   function setupMobileMenu() {
     navEvents?.abort();

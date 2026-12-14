@@ -176,7 +176,7 @@ try {
   assert.equal(goal('pd_form_error').at(-1)[3].request_ref, undefined, 'Sample selection rejection has no network request reference');
   assert.equal(goal('pd_form_error').at(-1)[3].article_slug, undefined, 'Direct form has no article attribution');
 
-  const compare = 'kak-sravnit-obraztsy-shu-puera';
+  const compare = 'kitayskiy-chay-dlya-magazina';
   await page.goto(taggedArticle(compare, compare + '_channel'));
   const sourceCatalogHitsBefore = calls.filter(c => c[1] === 'hit').length;
   await page.locator('.article-body a[href="/catalog/"]').click();
@@ -199,6 +199,8 @@ try {
   await page.locator('button[type=submit]').click();
   await page.locator('#form-success').waitFor({ state: 'visible' });
   await waitGoal('pd_sample_success', 1);
+  assert.equal(goal('pd_sample_select').at(-1)[3].selection, 'preset');
+  assert.equal(goal('pd_sample_success')[0][3].intent, 'sample');
   const sampleReference = payloadRequestReference(sentPayloads.at(-1));
   assert.equal(goal('pd_sample_success')[0][3].request_ref, sampleReference);
   assert.notEqual(sampleReference, retryReference);
@@ -383,6 +385,29 @@ try {
   assert.equal(goal('pd_catalog_filter').length, filtersBefore + 1, 'After the final pre-navigation flush, stale catalogue timers cannot fire on the new page');
   checks.push('Catalogue filters record final fixed values and visible result counts; URL restore, repeated state and rapid typing do not inflate actions; a final pending search stays on its catalogue and no stale SPA timer duplicates it; search text is masked');
 
+  const fixedSku = 'other-tea-gaba-gabachagao';
+  for (const [source,medium] of [['catalog_pdf','document'],['telegram','messenger']]) {
+    const url = 'https://puerhdirect.ru/catalog/product/' + fixedSku + '/';
+    const tagged = url + '?utm_source=' + source + '&utm_medium=' + medium + '&utm_campaign=tea_selection&utm_content=' + fixedSku;
+    await page.goto(tagged + '&buyer=MASK_TEST_BUDGET');
+    await page.waitForTimeout(150);
+    assert.equal(calls.findLast(c => c[1] === 'hit')[2], tagged);
+    assert.equal(goal('pd_product_view').at(-1)[3].material, source);
+    await page.locator('main a[href^="/contact/?product="]').first().click();
+    await page.waitForURL('**/contact/**');
+    await page.waitForTimeout(200);
+    assert.equal(calls.findLast(c => c[1] === 'hit')[3].params.material, source);
+    await page.goto(tagged + '&utm_content=MASK_TEST_BAD_CONTENT');
+    await page.waitForTimeout(150);
+    assert.equal(calls.findLast(c => c[1] === 'hit')[2], url);
+    assert.equal(goal('pd_product_view').at(-1)[3].material, undefined);
+  }
+  await page.goto('https://puerhdirect.ru/catalog/gaba-tea/');
+  await page.locator('[data-catalog-browser] [name="q"]').fill('смола габы');
+  await page.waitForTimeout(1100);
+  assert.equal(goal('pd_catalog_filter').at(-1)[3].tea_type, 'gaba');
+  assert.equal(goal('pd_catalog_filter').at(-1)[3].result_count, '1');
+  checks.push('PDF and Telegram exact landing per SKU with propagated origin, duplicate labels rejected, fixed GABA category and one result');
   const profileTags = '?utm_source=vk&utm_medium=social&utm_campaign=community_profile&utm_content=website';
   let hitsBefore = calls.filter(c => c[1] === 'hit').length;
   await page.goto('https://puerhdirect.ru/' + profileTags + '&opaque=MASK_TEST_PROFILE_QUERY_20261202');
@@ -438,6 +463,12 @@ try {
   assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, undefined);
   await visitProduct('?pd_qa=1&pd_qa=0');
   assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, undefined, 'An ambiguous repeated flag cannot start QA');
+  const quietQA = calls.length;
+  await page.goto('https://puerhdirect.ru/catalog/gaba-tea/?pd_qa=offsite');
+  await page.waitForTimeout(200);
+  await page.goto('https://puerhdirect.ru/contact/');
+  await page.waitForTimeout(200);
+  assert.equal(calls.length, quietQA, 'Explicit smoke tests must make no measurement calls, even after reload');
   const qaCallsStart = calls.length;
   await visitProduct('?pd_qa=1&q=MASK_TEST_QA_INITIAL_QUERY_20261202&_ym_debug=MASK_TEST_DEBUG_20261202');
   assert.equal(goal('pd_product_view').at(-1)[3].traffic_type, 'qa');
@@ -487,7 +518,7 @@ try {
 
   for (const c of calls.filter(x => x[1] === 'reachGoal')) {
     const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(c[2]) || (c[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(c[3].error_type));
-    const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type', ...(receiptEligible ? ['request_ref'] : [])];
+    const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type','items','entry','intent','trade','selection','material', ...(receiptEligible ? ['request_ref'] : [])];
     assert.ok(Object.keys(c[3]).every(k => allowed.includes(k)));
     if (c[3].request_ref !== undefined) assert.match(c[3].request_ref, requestReferencePattern);
     assert.doesNotMatch(JSON.stringify(c), /MASK_TEST|mask-test|@example|\+7 000|\?/);

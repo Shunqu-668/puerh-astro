@@ -3,7 +3,12 @@ import Layout from "../components/Layout.astro";
 import { products } from "../data/products";
 import { productInquiryLabel } from "../data/catalog-specs";
 import { inquiryTopics } from "../data/inquiry-topics";
-const catalogue = products.map(product => ({ slug: product.slug, name: productInquiryLabel(product) }));
+import { catalogSearchText } from "../lib/catalog-search";
+import QuotePicker from "../components/QuotePicker.astro";
+import InquiryPreferences from "../components/InquiryPreferences.astro";
+import InquiryDraft from "../components/InquiryDraft.astro";
+import InquiryReceipt from "../components/InquiryReceipt.astro";
+const catalogue = products.map(product => ({ slug: product.slug, name: productInquiryLabel(product), search: catalogSearchText(product) }));
 ---
 <Layout
   title="Узнать цену партии чая"
@@ -15,10 +20,10 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
       <div class="contact-intro">
         <a href="/catalog/" class="contact-back">← Каталог</a>
         <p class="contact-eyebrow">PUERH DIRECT · НА СВЯЗИ</p>
-        <h1>Какой чай вам нужен?</h1>
-        <p class="contact-lead">Подбираем чай в Гуанчжоу. Чтобы узнать цену, напишите название чая или дайте ссылку на знакомую упаковку. Примерного количества для начала достаточно. Если нужен расчёт доставки, укажите город.</p>
+        <h1>Что вы хотите заказать?</h1>
+        <p class="contact-lead">Можно выбрать несколько чаёв из каталога или описать, что ищете. Чтобы подобрать посуду, пришлите ссылку или фото в Telegram. Для предварительного расчёта доставки хватит страны и города.</p>
         <p class="contact-note">Готовый чай можно заказать без фиксированного минимума. Для собственной упаковки отдельно согласуем тираж.</p>
-        <a class="contact-quick-chat" href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer">Написать в Telegram ↗</a>
+        <a class="contact-quick-chat" data-draft-link href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer">Написать в Telegram ↗</a>
       </div>
 
       <form id="inquiry-form" data-inquiry-form data-product-catalog={JSON.stringify(catalogue)} data-inquiry-topics={JSON.stringify(inquiryTopics)}
@@ -36,6 +41,8 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
         <input class="ym-disable-keys ym-hide-content" type="hidden" name="product_requested" />
         <input class="ym-disable-keys ym-hide-content" type="hidden" name="product_sku" />
         <input class="ym-disable-keys ym-hide-content" type="hidden" name="inquiry_topic" />
+        <QuotePicker />
+        <InquiryPreferences />
 
         <div>
           <label for="contact-name" class="form-label">Имя <span aria-hidden="true">*</span></label>
@@ -66,26 +73,29 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
             </div>
           </div>
           <textarea id="contact-message" name="message" maxlength="2000" rows="3" class="ym-disable-keys ym-hide-content form-input"
-            placeholder="Какой чай вы ищете, сколько нужно и где хотите его получить?"></textarea>
+            placeholder="Например, ищу мягкий шу пуэр в блинах и два разных ГАБА-чая на пробу."></textarea>
         </div>
-        <button type="submit" id="submit-btn" aria-describedby="form-preview" class="contact-submit">Отправить запрос <span aria-hidden="true">↗</span></button>
-        <p class="contact-privacy">Используем контакт, чтобы ответить на ваш запрос. <a href="/privacy/">Конфиденциальность</a></p>
+        <button type="submit" disabled id="submit-btn" aria-describedby="form-preview" class="contact-submit">Отправить запрос <span aria-hidden="true">↗</span></button>
+        <p class="contact-privacy">Для ответа нам нужен телефон или email. Данные формы передаются через Web3Forms (США). <a href="/privacy/">Конфиденциальность</a></p>
 
         <p id="form-preview" class="ym-hide-content hidden contact-status contact-preview" role="status" tabindex="-1"></p>
         <div id="form-success" class="ym-hide-content hidden contact-status contact-success" role="status" tabindex="-1">
-          <p><strong>Запрос отправлен.</strong></p><p>Ответим по указанному контакту.</p>
+          <p><strong>Сервис принял запрос.</strong></p><p>Если захотите уточнить детали, укажите номер запроса в переписке.</p>
+          <InquiryReceipt />
         </div>
         <div id="form-error" class="ym-hide-content hidden contact-status contact-error" role="alert" tabindex="-1">
-          <p><strong>Не удалось отправить запрос.</strong></p>
-          <p>Попробуйте ещё раз или <a href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer">напишите в Telegram</a>.</p>
+          <p><strong>Подтверждение не пришло.</strong></p>
+          <p>Данные остались в форме. Попробуйте ещё раз или уточните в Telegram, дошёл ли запрос.</p>
+          <InquiryReceipt />
         </div>
-        <noscript><p class="contact-status">Для формы нужен JavaScript. <a href="https://t.me/sqvivi777">Напишите нам в Telegram</a>.</p></noscript>
+        <p data-loading-note class="contact-status">Если кнопка недоступна, напишите нам в Telegram. Для формы нужен JavaScript.</p>
+        <InquiryDraft />
       </form>
 
       <aside class="contact-chat">
-        <div class="contact-expectation"><h2>Что дальше?</h2><p>Проверим, какие чаи можно предложить в нужном вам количестве, и рассчитаем цену в согласованной валюте. Образцы, упаковку и доставку до вашей точки посчитаем отдельно, когда уточним условия.</p></div>
+        <div class="contact-expectation"><h2>Что дальше?</h2><p>Проверим, какие чаи можно предложить в нужном вам количестве, и рассчитаем цену в согласованной валюте. Стоимость образцов, упаковки и доставки согласуем отдельно. <a href="/faq/#first-purchase" style="text-decoration:underline">Что проверить до оплаты →</a></p></div>
         <h2>Удобнее в Telegram?</h2>
-        <a href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer" class="contact-telegram">Написать в Telegram <span aria-hidden="true">↗</span></a>
+        <a href="https://t.me/sqvivi777" data-draft-link target="_blank" rel="noopener noreferrer" class="contact-telegram">Написать в Telegram <span aria-hidden="true">↗</span></a>
         <p>@sqvivi777 · Можно сразу задать вопрос.</p>
         <div class="contact-other">
           <a href="https://vk.ru/im/convo/-242419151" target="_blank" rel="noopener noreferrer">Сообщения сообщества VK ↗</a>
@@ -120,6 +130,10 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
   textarea { resize: vertical; }
   .contact-hint { font-size: .75rem; color: #afb4bd; margin-top: 9px; }
   .contact-submit { min-height: 50px; border-radius: 4px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; font-weight: 650; font-size: .9rem; cursor: pointer; }
+  .contact-submit:disabled { cursor: wait; opacity: .7; }
+  .contact-intro, .contact-chat { min-width: 0; }
+  .contact-form:has(> #selected-product:not(.hidden)) :global([data-quote-picker]) { margin-top: -12px; }
+
   .contact-privacy { color: #afb4bd; font-size: .7rem; line-height: 1.7; margin-top: -8px; }
   .contact-privacy a { text-decoration: underline; text-underline-offset: 3px; }
   .contact-chat { grid-area: chat; border-top: 1px solid #34373c; padding-top: 24px; }

@@ -80,8 +80,8 @@ if (!process.argv.includes('--source-only')) {
       assert.equal(/(?:undefined|null|NaN)/.test(schema.name + schema.description), false);
       const breadcrumbs = data.find(item => item['@type'] === 'BreadcrumbList');
       assert.deepEqual(breadcrumbs.itemListElement.map(item => item.item), ['https://puerhdirect.ru/','https://puerhdirect.ru/catalog/','https://puerhdirect.ru/catalog/other-tea/','https://puerhdirect.ru/catalog/gaba-tea/',schema.url]);
-      assert.ok(html.includes('Уточнить платный образец'));
-      assert.equal(html.includes(`/sample/?product=${product.slug}`), false, 'GABA does not promise an item in the puerh sample selector');
+      assert.ok(html.includes('Узнать цену образца'));
+      assert.equal(html.includes(`/sample/?product=${product.slug}`), true, 'GABA product passes its own SKU into paid sample selection');
     }
     for (const image of galleries[product.slug]) assert.ok(schema.image.includes(`https://puerhdirect.ru${image}`), `Gallery reflected in Product image: ${product.slug}`);
     checkedRenderedProducts++;
@@ -97,7 +97,7 @@ if (!process.argv.includes('--source-only')) {
   const sample = readHtml('sample');
   const sampleSlugs = [...sample.matchAll(/<input[^>]*name="sample_\d+"[^>]*value="([^"]+)"/g)].map(match => match[1]);
   const puerh = products.filter(product => product.type === 'raw' || product.type === 'ripe');
-  assert.deepEqual(new Set(sampleSlugs), new Set(puerh.map(product => product.slug)), 'Existing paid-sample selector remains exactly the puerh catalogue');
+  assert.deepEqual(new Set(sampleSlugs), new Set(products.map(product => product.slug)), 'Paid-sample selector includes all products, subject to confirmation');
 }
 const result = {atUTC:new Date().toISOString(),status:'PASS',baselinePreserved:legacySlugs.size,added:newSlugs.size,total:products.length,gaba:gaba.length,knownSpecWeights:specs.filter(spec=>spec.grams!==null).length,knownSchemaUnitWeights:products.filter(product=>specsBySlug.get(product.slug).grams!==null&&!product.unitWeightUnconfirmed).length,originalImages:fixture.installedImages.length,excludedLabelImages:fixture.excludedImages.length,checkedRenderedProducts,sourceOnly:process.argv.includes('--source-only')};
 console.log(JSON.stringify(result,null,2));

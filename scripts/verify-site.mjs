@@ -41,7 +41,7 @@ for (const file of pages) {
   for (const match of html.matchAll(/\s(href|src|srcset)="([^"]+)"/g)) {
     const values = match[1] === 'srcset' ? match[2].split(',').map(candidate => candidate.trim().split(/\s+/)[0]) : [match[2]];
     for (const value of values) {
-    const ref = value.replaceAll('&amp;', '&');
+    const ref = value.replace(/&(?:amp|#0*38|#x0*26);/ig, '&');
     if (!ref.startsWith('/') || ref.startsWith('//')) continue;
     references++;
     const target = resolveAsset(ref);
@@ -83,12 +83,12 @@ const longzhuSlug = '2017-raw-puerh-tuocha-bulanglongzhu';
 const longzhuPath = `/catalog/product/${longzhuSlug}/`;
 const gabaProducts = sourceProducts.filter(product => product.type === 'gaba');
 const gabaSlugs = new Set(gabaProducts.map(product => product.slug));
-const sampleSlugsExpected = sourceProducts.filter(product => product.type === 'raw' || product.type === 'ripe').map(product => product.slug);
+const sampleSlugsExpected = sourceProducts.map(product => product.slug);
 assert.equal(sourceSpecs.products.length, 42, 'Keep the original captured42 supplier records as an unchanged legacy cohort');
 assert.equal(approvedAdditions.length, 7, 'Only the seven authorized source products are added');
 assert.equal(specs.items.length, sourceSpecs.products.length + approvedAdditions.length);
 assert.equal(gabaSlugs.size, 6, 'Five loose-leaf GABA positions and one separately described extract');
-assert.equal(sampleSlugsExpected.length, 43, 'The existing sample picker includes the43 puerh products, not unconfirmed GABA units');
+assert.equal(sampleSlugsExpected.length, 49, 'The sample picker includes 43 puerhs plus all six GABA products without promising a pack size');
 assert.ok(specs.items.some(spec => spec.slug === longzhuSlug), 'Expected the source record with unconfirmed unit weight');
 assert.equal(new Set(specs.items.map(s => s.slug)).size, specs.items.length);
 for (const spec of specs.items) {
@@ -111,6 +111,13 @@ for (const spec of specs.items) {
     for (const excluded of added.excludedFromPublicGallery) assert.equal(fs.existsSync(path.join(root, 'public', excluded.suggestedAssetPath)), false, 'Do not publish the wrapper containing unverified health claims');
   }
   const html = fs.readFileSync(path.join(dist, 'catalog/product', spec.slug, 'index.html'), 'utf8');
+  for (const [route, intent, entries] of [['contact','quote',['header','product','sticky','footer']], ['sample','sample',['header','product','footer']]]) {
+    const links = [...html.matchAll(/href="(\/(?:sample|contact)\/\?[^"]+)"/g)].map(match => new URL(match[1].replaceAll('&amp;', '&'), 'https://puerhdirect.ru'));
+    for (const entry of entries) {
+      const wanted = { product:spec.slug, intent, entry };
+      assert.ok(links.some(link => link.pathname === '/' + route + '/' && Object.entries(wanted).every(([k,v]) => link.searchParams.get(k) === v)), 'Missing product context: ' + spec.slug + ' ' + route + ' ' + entry);
+    }
+  }
   const structured = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([^]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
   const productData = structured.find(item => item['@type'] === 'Product');
   assert.ok(productData, `Missing Product for ${spec.slug}`);
@@ -122,7 +129,7 @@ for (const spec of specs.items) {
     assert.equal(Object.hasOwn(productData, 'weight'), false, 'Unknown GABA unit weight must be omitted from Product');
     assert.equal(Object.hasOwn(productData, 'manufacturer'), false, 'No independently confirmed GABA manufacturer');
     assert.equal((productData.additionalProperty || []).some(value => value.name === 'Год выпуска'), false, 'Do not assign a vintage to an undated GABA tea');
-    assert.ok(html.includes('Фасовка') && html.includes('По согласованию с заказом'), 'Show an actionable unknown packing format');
+    assert.ok(html.includes('Фасовка') && html.includes('Уточним перед заказом'), 'Show an actionable unknown packing format');
     assert.doesNotMatch(html, /(?:undefined|null)\s*(?:г|шт\.)|NaN/, 'No unknown numeric placeholders');
   } else {
     assert.ok(html.includes(spec.grams + ' г') && html.includes(spec.cartonUnits + ' шт.'), `Missing verified measures for ${spec.slug}`);
@@ -234,12 +241,20 @@ try {
   assert.equal(await page.locator('[data-catalog-item]:visible').count(), gabaSlugs.size);
   await page.goto('https://puerhdirect.ru' + extractPath);
   assert.equal(await page.locator('[data-gallery-image]').count(), 3, 'Keep the three approved extract photographs');
-  await page.getByRole('link', { name: 'Уточнить платный образец', exact: true }).click();
-  await page.waitForURL('**/contact/**');
-  await page.waitForFunction(() => document.querySelector('[name="product_sku"]')?.value);
-  assert.equal(await page.locator('[name="product_sku"]').inputValue(), 'other-tea-gaba-gabachagao');
-  assert.match(await page.locator('[name="product_requested"]').inputValue(), /Чайный экстракт ГАБА.*фасовку уточним/);
-  assert.doesNotMatch(await page.locator('[name="product_requested"]').inputValue(), /undefined|null|NaN|\b0 г/);
+  await page.getByRole('link', { name: 'Узнать цену образца', exact: true }).click();
+  await page.waitForURL('**/sample/**');
+  await page.waitForFunction(() => document.querySelector('#count')?.textContent === '1');
+  assert.equal(await page.locator('.sample-card input:checked').inputValue(), 'other-tea-gaba-gabachagao');
+  assert.match(await page.locator('#selected-samples-input').inputValue(), /other-tea-gaba-gabachagao.*экстракт ГАБА/i);
+  assert.match(await page.locator('.sample-card:has(input:checked)').innerText(), /фасовку уточним/i);
+  assert.doesNotMatch(await page.locator('#selected-samples-input').inputValue(), /undefined|null|NaN|\b0 г/);
+  assert.equal(await page.locator('[name=intent]').inputValue(), 'sample');
+  await page.locator('#sample-type').selectOption('gaba');
+  assert.equal(await page.locator('.sample-card:visible').count(), 6);
+  await page.locator('#sample-search').fill('смола габы');
+  assert.equal(await page.locator('.sample-card:visible').count(), 1);
+  await page.locator('#sample-form').evaluate(form => form.reset());
+  await page.waitForFunction(() => document.querySelector('#count')?.textContent === '0');
   assert.equal(posts.length, 0, 'Browsing a GABA sample inquiry never submits the form');
   checks.push('GABA six-product discovery, loose/extract separation and paid-sample inquiry preserve unknown unit facts without a POST');
   await page.goto('https://puerhdirect.ru/catalog/');
@@ -271,7 +286,7 @@ try {
   assert.equal(await page.locator('#tea-sort').inputValue(), 'weight-desc');
   assert.ok(await page.locator('[data-catalog-item]:visible').evaluateAll(items => items.every(i => i.dataset.kind === 'raw')));
   await page.locator('[data-reset-filters]').click();
-  assert.deepEqual(await page.locator('[data-catalog-item] a').evaluateAll(links => links.map(a => a.getAttribute('href'))), initialOrder);
+  assert.deepEqual(await page.locator('[data-catalog-item] a.product-card').evaluateAll(links => links.map(a => a.getAttribute('href'))), initialOrder);
   await page.goto('https://puerhdirect.ru/catalog/?sort=unknown');
   assert.equal(await page.locator('#tea-sort').inputValue(), '');
   checks.push('catalog year/weight ordering, combined filter persistence, original order reset and invalid query');
@@ -289,6 +304,29 @@ try {
   assert.ok(await page.locator('[data-catalog-item]:visible').evaluateAll(items => items.every(i => /медов/i.test(i.dataset.search))));
   await page.locator('#tea-search').fill('Xinwen 2024');
   assert.equal(await page.locator('[data-catalog-item]:visible').count(), 4, 'Factory and year combine');
+  const shuCakes = new Set(sourceProducts.filter(p => p.type === 'ripe' && p.slug.includes('-cake-')).map(p => '/catalog/product/' + p.slug + '/'));
+  assert.equal(shuCakes.size, 13);
+  for (const q of ['блины шу пуэр', 'блин шу пуэра', 'шу пуэр в блинах']) {
+    await page.locator('#tea-search').fill(q);
+    assert.deepEqual(new Set(await readOrder()), shuCakes, 'Shu cakes only, never matching шу inside Гушу');
+  }
+  for (const q of ['смола габы', 'ча гао']) {
+    await page.locator('#tea-search').fill(q);
+    assert.deepEqual(await readOrder(), [extractPath]);
+  }
+  await page.locator('#tea-search').fill('357г');
+  const compactWeights = await readOrder();
+  assert.ok(compactWeights.length);
+  await page.locator('#tea-search').fill('357 г');
+  assert.deepEqual(await readOrder(), compactWeights);
+  await page.locator('#tea-search').fill('гайвань');
+  assert.equal(await catalogLinks.count(), 0, 'Do not invent teaware SKUs');
+  assert.equal(await page.locator('[data-service-page]').getAttribute('href'), '/catalog/teaware/');
+  await page.locator('[data-service-quote]').click();
+  await page.waitForURL('**/contact/**');
+  await page.waitForFunction(() => document.querySelector('form[data-entry="catalog"] [name=inquiry_topic]')?.value === 'Чайная посуда');
+  assert.equal(await page.locator('[name="product_sku"]').inputValue(), '');
+  checks.push('Russian inflection, extracted tea aliases, adjacent units, teaware assistance and inquiry source');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('https://puerhdirect.ru/catalog/');
   await page.locator('#tea-search').waitFor();
@@ -379,6 +417,8 @@ try {
   const inquiryLabel = 'Чёрный Жемчуг Синьвэнь · 2024 · Шу Пуэр · 250 г';
   assert.equal(await page.locator('[name="product_requested"]').inputValue(), inquiryLabel);
   assert.equal(await page.locator('#selected-product-name').textContent(), inquiryLabel);
+  assert.equal(await page.locator('#inquiry-form').getAttribute('data-entry'), 'product');
+  assert.equal(await page.locator('[name=intent]').inputValue(), 'quote');
   // Check the same product identity buyers see in a prefilled inquiry.
   const inquiryCatalogue = JSON.parse(await page.locator('#inquiry-form').getAttribute('data-product-catalog'));
   assert.equal(inquiryCatalogue.length, sourceProducts.length);
@@ -430,6 +470,10 @@ try {
   await page.getByRole('button', { name: /Отправить запрос/ }).click();
   await page.locator('#form-success:not(.hidden)').waitFor();
   assert.equal(posts.length, 1);
+  const contactReceipt = await page.locator('#form-success [data-request-ref]').innerText();
+  assert.match(contactReceipt, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.ok(posts[0].body.includes(contactReceipt));
+  assert.equal(goals.find(g => g[2] === 'pd_inquiry_success')?.[3]?.request_ref, contactReceipt);
   assert.equal(goals.filter(g => g[2] === 'pd_inquiry_success').length, 1, 'Only acknowledged service success is a conversion');
   assert.ok(posts[0].body.includes('2024-ripe-puerh-brick-black-pearl-xinwen'));
   assert.ok(posts[0].body.includes(inquiryLabel), 'Submitted inquiry must retain the displayed tea type and weight');
@@ -497,6 +541,7 @@ try {
   await page.locator('.private-hero-action').getByRole('link', { name: 'Рассчитать чай и упаковку', exact: true }).click();
   await page.locator('#selected-product:not(.hidden)').waitFor();
   assert.equal(await page.locator('[name="inquiry_topic"]').inputValue(), 'Чай под своим брендом');
+  assert.equal(await page.locator('[name=trade]').inputValue(), 'private-label');
   assert.equal(await page.locator('[name="product_sku"]').inputValue(), '');
   await page.locator('[name="name"]').fill('LOCAL TOPIC TEST');
   await page.locator('[name="contact"]').fill('+7 000 000-00-00');
@@ -536,7 +581,7 @@ try {
   assert.equal(await page.locator('#count').innerText(), '1', 'Filtering preserves selection');
   await page.locator('#sample-search').fill('');
   const boxes = page.locator('.sample-card input');
-  assert.equal(await boxes.count(), sampleSlugsExpected.length, 'Only43 puerh SKUs enter the existing five-sample picker');
+  assert.equal(await boxes.count(), sampleSlugsExpected.length, 'The sample picker includes all published teas');
   assert.deepEqual(new Set(await boxes.evaluateAll(inputs => inputs.map(input => input.value))), new Set(sampleSlugsExpected));
   for (let i = 0; i < 4; i++) await boxes.nth(i).check();
   assert.equal(await page.locator('#count').innerText(), '5');
@@ -547,13 +592,19 @@ try {
   await page.locator('[name="contact"]').fill('+7 000 000-00-00');
   assert.equal(await page.locator('[name="email"]').getAttribute('required'), null);
   await page.locator('[name="email"]').fill('samples@example.com');
+  await page.locator('[data-delivery-panel] summary').click();
+  await page.locator('[name=delivery]').selectOption('arrange');
   await page.locator('[name="destination"]').fill('Local test city');
   mode = 'success';
   await page.locator('#submit-btn').click();
   await page.locator('#form-success:not(.hidden)').waitFor();
   assert.equal(await page.locator('#count').innerText(), '0');
   assert.equal(goals.filter(g => g[2] === 'pd_sample_success').length, 1, 'Sample success is separate from contact success');
+  assert.ok(posts.at(-1).body.includes('Прошу рассчитать доставку') && posts.at(-1).body.includes('Local test city'));
+  assert.equal(await page.locator('#form-success [data-request-ref]').innerText(), goals.find(g => g[2] === 'pd_sample_success')[3].request_ref);
   assert.ok(goals.some(g => g[2] === 'pd_sample_select'), 'Sample selection is measured');
+  assert.ok(goals.some(g => g[2] === 'pd_sample_select' && g[3].selection === 'manual'));
+  assert.ok(goals.some(g => g[2] === 'pd_sample_select' && g[3].selection === 'preset' && g[3].sku === 'other-tea-gaba-gabachagao'));
   assert.ok(goals.some(g => g[2] === 'pd_inquiry_click'), 'Consultation entry is measured');
   const beforeContact = goals.filter(g => g[2] === 'pd_contact_click').length;
   const contactPopup = page.waitForEvent('popup');
@@ -562,8 +613,9 @@ try {
   assert.equal(goals.filter(g => g[2] === 'pd_contact_click').length, beforeContact + 1, 'One contact event for one channel click');
   assert.equal(goals.at(-1)[3].channel, 'telegram');
   const expectedGoals = ['pd_inquiry_click','pd_sample_select','pd_inquiry_start','pd_inquiry_success','pd_sample_success','pd_contact_click','pd_article_read','pd_product_view','pd_form_error','pd_navigation','pd_catalog_filter'];
-  const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type'];
+  const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type','material','entry','intent','trade','items'];
   const specificGoalKeys = {
+    pd_sample_select: ['selection'],
     pd_navigation: ['action','placement','target_path','target_sku','target_article'],
     pd_catalog_filter: ['search_used','tea_type','shape','sort','result_count','filter_action'],
   };
@@ -575,6 +627,12 @@ try {
     assert.ok(Object.keys(event[3]).every(k => permittedKeys.includes(k)), 'Only allowlisted non-personal context');
     if (event[3].request_ref !== undefined) assert.match(event[3].request_ref, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, 'Only a request-scoped UUIDv4 may join transport receipts');
     if (event[3].traffic_type !== undefined) assert.equal(event[3].traffic_type, 'qa', 'No inferred visitor-identity labels');
+    if (event[3].entry !== undefined) assert.ok(['header','product','sticky','catalog','article','content','footer','service','direct'].includes(event[3].entry));
+    if (event[3].trade !== undefined) assert.ok(['wholesale','private-label'].includes(event[3].trade));
+    if (event[3].intent !== undefined) assert.ok(['quote','sample','both'].includes(event[3].intent));
+    if (event[3].items !== undefined) assert.ok(/^\d+$/.test(event[3].items) && Number(event[3].items) <= sourceProducts.length);
+    if (event[3].material !== undefined) assert.ok(['catalog_pdf','telegram','vk','vk_channel'].includes(event[3].material));
+    if (event[2] === 'pd_sample_select') assert.ok(['preset','manual'].includes(event[3].selection));
     if (event[2] === 'pd_navigation') {
       assert.ok(['category','service','product','related_article'].includes(event[3].action));
       assert.ok(['header','footer','category_nav','supply_options','product_grid','article_body','related_articles','content'].includes(event[3].placement));
@@ -651,12 +709,91 @@ try {
   assert.equal(await page.locator('#sample-empty').isVisible(), true);
   await page.locator('#sample-reset-filters').click();
   assert.equal(await page.locator('.sample-card:visible').count(), 12);
-  await page.locator('a[href="/contact/?topic=tea-selection#inquiry-form"]').click();
+  await page.locator('a[href="/contact/?topic=tea-selection&intent=sample&entry=content#inquiry-form"]').click();
   await page.waitForURL('**/contact/**');
   // URL arrival can precede the contact module applying the selected topic.
   await page.locator('#selected-product-name').filter({ hasText: 'Помощь с выбором чая' }).waitFor({ state: 'visible' });
   assert.equal(await page.locator('[name="inquiry_topic"]').inputValue(), 'Помощь с выбором чая');
+  assert.equal(await page.locator('[name=intent]').inputValue(), 'sample');
   checks.push('sample batches, type filters, cross-filter review/removal, retry preservation and selection help');
+  await page.goto('https://puerhdirect.ru' + extractPath);
+  await page.locator('header .nav-quote').click();
+  await page.waitForURL('**/contact/**');
+  await page.locator('#selected-product-name').waitFor();
+  assert.equal(await page.locator('#inquiry-form').getAttribute('data-entry'), 'header');
+  assert.equal(await page.locator('[name=product_sku]').inputValue(), 'other-tea-gaba-gabachagao');
+  assert.match(await page.locator('[name=product_requested]').inputValue(), /экстракт ГАБА.*фасовку уточним/i);
+  assert.doesNotMatch(await page.locator('[name=product_requested]').inputValue(), /undefined|null|NaN|\b0 г/);
+  await page.goto('https://puerhdirect.ru/catalog/');
+  const mixedSlugs = ['2024-ripe-puerh-cake-pandabing', 'other-tea-gaba-lvbaoshigaba', 'other-tea-gaba-hongbaoshigaba', 'other-tea-gaba-gabachagao'];
+  for (const id of mixedSlugs) {
+    const toggle = page.locator('button[data-quote-sku="' + id + '"]');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+  }
+  await page.reload();
+  await page.locator('[data-quote-open]:visible').first().waitFor();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('pdQuoteList'))), mixedSlugs);
+  await page.locator('[data-quote-open]:visible').first().click();
+  await page.waitForURL('**/contact/**');
+  await page.locator('[data-quote-item]').nth(2).waitFor();
+  assert.equal(await page.locator('[data-quote-item]').count(), 4);
+  assert.equal(await page.locator('#inquiry-form').getAttribute('data-entry'), 'catalog');
+  await page.locator('[data-quote-quantity]').first().fill('8 блинов');
+  await page.locator('[data-quote-details] summary').click();
+  await page.locator('#quote-search').fill('смола ГАБА');
+  assert.equal(await page.locator('[data-choice]:visible').count(), 1);
+  const choice = page.locator('button[data-choice="' + mixedSlugs[3] + '"]');
+  await choice.click();
+  assert.equal(await page.locator('[data-quote-item]').count(), 3);
+  await choice.click();
+  await page.locator('[data-quote-done]').click();
+  assert.equal(await page.locator('[data-quote-quantity]').first().inputValue(), '8 блинов', 'Keep entered amount across list changes');
+  await page.locator('[name=intent]').selectOption('both');
+  await page.locator('[name=trade]').selectOption('private-label');
+  await page.locator('[data-delivery-panel] summary').click();
+  await page.locator('[name=delivery]').selectOption('forwarder');
+  await page.locator('[name=destination]').fill('QA_PRIVATE_CITY');
+  await page.locator('[name=postal_code]').fill('QA_PRIVATE_INDEX');
+  await page.locator('[name=name]').fill('QA_PRIVATE_NAME');
+  await page.locator('[name=email]').fill('qa-mixed@example.invalid');
+  await page.locator('[name=message]').fill('QA_PRIVATE_MESSAGE');
+  const draftUrl = new URL(await page.locator('#inquiry-form [data-draft-link]').getAttribute('href'));
+  assert.equal(draftUrl.origin + draftUrl.pathname, 'https://t.me/sqvivi777');
+  const draftText = draftUrl.searchParams.get('text');
+  for (const match of [/образцов/, /маркой/, /перевозчик/, /Изумруд/, /Рубин/, /экстракт ГАБА/i, /2024/]) assert.match(draftText, match);
+  const sensitiveData = /QA_PRIVATE_|8 блинов|qa-mixed@|example\.invalid/;
+  assert.doesNotMatch(draftText, sensitiveData);
+  assert.doesNotMatch(decodeURIComponent(page.url()), sensitiveData);
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify([sessionStorage,localStorage])), sensitiveData);
+  assert.ok(await page.locator('#inquiry-form input, #inquiry-form select, #inquiry-form textarea').evaluateAll(inputs => inputs.every(i => i.matches('.ym-hide-content.ym-disable-keys'))));
+  await page.setViewportSize({ width:320, height:740 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Mixed inquiry at 320px');
+  assert.equal(await page.locator('[data-quote-item] [data-quote-title]:visible').count(), mixedSlugs.length, 'On a narrow screen every amount must have a visible product label');
+  assert.equal(await page.locator('[data-quote-item] [data-quote-remove]:visible').count(), mixedSlugs.length);
+  await screenshot('mixed-quote-mobile.png');
+  const beforeMixed = posts.length;
+  mode = 'error';
+  await page.locator('#submit-btn').click();
+  await page.locator('#form-error:not(.hidden)').waitFor();
+  const failedRef = await page.locator('#form-error [data-request-ref]').innerText();
+  assert.ok(failedRef && posts.at(-1).body.includes(failedRef), 'Failure receipt is the actual attempted request reference');
+  assert.equal(await page.locator('[name=destination]').inputValue(), 'QA_PRIVATE_CITY');
+  assert.equal(await page.locator('[data-quote-quantity]').first().inputValue(), '8 блинов');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('pdQuoteList'))), mixedSlugs);
+  mode = 'success';
+  await page.locator('#submit-btn').click();
+  await page.locator('#form-success:not(.hidden)').waitFor();
+  assert.equal(posts.length, beforeMixed + 2);
+  assert.equal(await page.locator('#form-success [data-request-ref]').innerText(), failedRef);
+  for (const expected of [...mixedSlugs, failedRef, '8 блинов', 'количество уточню', 'Цена партии и образцы', 'Под своей маркой', 'Передать моему перевозчику', 'QA_PRIVATE_CITY', 'QA_PRIVATE_INDEX', 'Request entry', 'catalog']) {
+    assert.ok(posts.at(-1).body.includes(expected), 'Mock mixed inquiry must include ' + expected);
+  }
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('pdQuoteList')), null);
+  const mixedReceipt = goals.find(g => g[2] === 'pd_inquiry_success' && g[3].request_ref === failedRef)?.[3];
+  assert.deepEqual([mixedReceipt?.items, mixedReceipt?.entry, mixedReceipt?.trade, mixedReceipt?.intent], ['4','catalog','private-label','both']);
+  assert.doesNotMatch(JSON.stringify(goals), /QA_PRIVATE_|8 блинов|qa-mixed@/);
+  checks.push('Header and mixed quote paths: SKU list, quantities, optional shipping, nonpersonal Telegram draft, private masked fields and matching failure/retry/accepted service receipts');
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of pages.map(file => '/' + path.relative(dist, file).replaceAll('\\', '/').replace(/index\.html$/, ''))) {
@@ -857,6 +994,7 @@ try {
   await page.waitForURL('**/contact/?product=*#inquiry-form');
   await page.locator('#selected-product:not(.hidden)').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('product'), '2024-ripe-puerh-brick-black-pearl-xinwen');
+  assert.equal(await page.locator('#inquiry-form').getAttribute('data-entry'), 'sticky');
   assert.equal(await page.locator('#inquiry-form [required]').count(), 1, 'Name plus either phone or email');
   checks.push('mobile product quote bar preserves selected tea, hides under the menu, and opens the short inquiry');
 
@@ -972,7 +1110,26 @@ try {
   await noStoragePage.goto('https://puerhdirect.ru/sample/');
   await noStoragePage.locator('.sample-card input').first().check();
   assert.equal(await noStoragePage.locator('#count').innerText(), '1');
+  await noStoragePage.goto('https://puerhdirect.ru/catalog/');
+  for (const id of mixedSlugs) await noStoragePage.locator('button[data-quote-sku="' + id + '"]').click();
+  await noStoragePage.locator('[data-quote-open]:visible').first().click();
+  await noStoragePage.locator('[data-quote-item]').nth(2).waitFor();
+  assert.deepEqual(new URL(noStoragePage.url()).searchParams.getAll('item'), mixedSlugs);
   await noStoragePage.close();
+  const noScriptPage = await context.newPage();
+  await noScriptPage.route('**/*.js*', route => route.abort());
+  const beforeNoScript = posts.length;
+  for (const route of ['sample','contact']) {
+    await noScriptPage.goto('https://puerhdirect.ru/' + route + '/');
+    assert.equal(await noScriptPage.locator('#submit-btn').isDisabled(), true);
+    assert.equal(await noScriptPage.locator('form [data-draft-link]').isVisible(), true);
+    await noScriptPage.locator('[name=name]').fill('NO_SCRIPT_QA');
+    await noScriptPage.locator('[name=email]').fill('no-script@example.invalid');
+    await noScriptPage.locator('[name=email]').press('Enter');
+    assert.equal(posts.length, beforeNoScript);
+  }
+  await noScriptPage.close();
+  checks.push('Script load failure prevents unvalidated native submissions in both forms; public Telegram remains available');
   checks.push('same-tab sample SKU persistence survives refresh/navigation, merges valid links, caps/deduplicates, excludes personal fields and degrades safely without storage');
   for (const post of posts) {
     const names = [...post.body.matchAll(/name="([^"]+)"/g)].map(match => match[1]);

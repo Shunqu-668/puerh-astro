@@ -1,5 +1,7 @@
 ---
 import BrandLogo from './BrandLogo.astro';
+const sku = Astro.url.pathname.match(/^\/catalog\/product\/([a-z0-9-]+)\/$/)?.[1];
+const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=footer' : '';
 ---
 <footer class="site-footer bg-surface border-t border-line text-ink">
   <div class="shell py-10 md:py-12">
@@ -15,13 +17,13 @@ import BrandLogo from './BrandLogo.astro';
           <li><a href="/catalog/">Каталог</a></li>
           <li><a href="/catalog/loose-puerh/">Рассыпной пуэр</a></li>
           <li><a href="/catalog/gaba-tea/">ГАБА-чай</a></li>
-          <li><a href="/sample/">Образцы</a></li>
+          <li><a href={context ? '/sample/' + context + '&intent=sample' : '/sample/'}>Образцы</a></li>
           <li><a href="/private-label/">Свой бренд</a></li>
           <li><a href="/about/">О нас</a></li>
           <li><a href="/blog/">Блог</a></li>
           <li><a href="/faq/">Вопросы</a></li>
           <li><a href="/compliance/">Документы</a></li>
-          <li><a href="/contact/">Контакты</a></li>
+          <li><a href={context ? '/contact/' + context + '&intent=quote#inquiry-form' : '/contact/'}>Контакты</a></li>
         </ul>
       </div>
       <div>

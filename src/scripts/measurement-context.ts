@@ -46,6 +46,66 @@ export function qaParameters(): Record<string, string> {
 
 // Keep the actual address/search/bookmark usable. Only the explicit measurement
 // URL loses free text, debug flags and arbitrary query values.
+// A tagged production smoke test must not count toward visits or inquiry goals.
+// pd_qa=1 remains the explicit diagnostic mode for testing the counter itself.
+export function skipMeasurement(): boolean {
+  const commands = new URLSearchParams(location.search).getAll('pd_qa');
+  const one = commands.length === 1 ? commands[0] : undefined;
+  try {
+    if (one === 'offsite') sessionStorage.setItem('pdNoMeasureUntil', String(Date.now() + qaLifetime));
+    if (one === '1' || one === '0') sessionStorage.removeItem('pdNoMeasureUntil');
+    const left = Number(sessionStorage.getItem('pdNoMeasureUntil')) - Date.now();
+    return left > 0 && left <= qaLifetime;
+  } catch { return one === 'offsite'; }
+}
+
+const publicLandings = new Set(['/', '/contact/', '/sample/', ...measuredCategories, ...measuredServices]);
+function outreachItem() {
+  const product = location.pathname.match(/^\/catalog\/product\/([a-z0-9-]+)\/$/)?.[1];
+  if (product && measuredProductSlugs.has(product)) return product;
+  if (publicLandings.has(location.pathname)) return location.pathname.split('/').filter(Boolean).pop() || 'home';
+}
+
+// Exactly the links generated in the public price-request catalogue or shared in Telegram.
+function materialSource(): 'catalog_pdf' | 'telegram' | undefined {
+  const item = outreachItem();
+  const p = new URLSearchParams(location.search);
+  const is = (key: string, value: string) => p.getAll(key).length === 1 && p.get(key) === value;
+  if (!item || !is('utm_content', item) || !is('utm_campaign', 'tea_selection')) return;
+  if (is('utm_source', 'catalog_pdf') && is('utm_medium', 'document')) return 'catalog_pdf';
+  if (is('utm_source', 'telegram') && is('utm_medium', 'messenger')) return 'telegram';
+}
+
+function landingChannel() {
+  const source = materialSource();
+  if (source) return source;
+  const verified = new URL(measurementURL()).searchParams;
+  if (verified.get('utm_source') === 'vk') return verified.get('utm_content')?.endsWith('_channel') ? 'vk_channel' : 'vk';
+}
+
+export function materialParameters(): Record<string, string> {
+  const channel = landingChannel();
+  if (channel) return { material: channel };
+  const state = history.state?.pdMaterial;
+  const remaining = state?.expires - Date.now();
+  return state?.path === location.pathname && ['catalog_pdf','telegram','vk','vk_channel'].includes(state.channel)
+    && remaining > 0 && remaining <= qaLifetime ? { material: state.channel } : {};
+}
+
+export function connectMaterials() {
+  document.addEventListener('astro:before-swap', event => {
+    if (event.navigationType === 'traverse' || event.to.origin !== location.origin) return;
+    const channel = materialParameters().material;
+    if (!channel || !event.sourceElement?.closest('a[href]')) return;
+    const path = event.to.pathname;
+    const expires = landingChannel() ? Date.now() + qaLifetime : history.state?.pdMaterial?.expires;
+    document.addEventListener('astro:after-swap', () => {
+      if (location.pathname !== path || landingChannel()) return;
+      try { history.replaceState({ ...history.state, pdMaterial: { path, channel, expires } }, ''); } catch { /* Optional */ }
+    }, { once:true });
+  });
+}
+
 export function measurementURL(): string {
   const safe = new URL(location.origin);
   safe.pathname = location.pathname;
@@ -77,6 +137,13 @@ export function measurementURL(): string {
   ];
   const fixed = fixedVKLinks.find(item => item.path === location.pathname && exact('utm_campaign', item.campaign) && exact('utm_content', item.content));
   if (fixed && exact('utm_source', 'vk') && exact('utm_medium', 'social')) retainVKSource(fixed.campaign, fixed.content);
+  const source = materialSource();
+  if (source) {
+    safe.searchParams.set('utm_source', source);
+    safe.searchParams.set('utm_medium', source === 'catalog_pdf' ? 'document' : 'messenger');
+    safe.searchParams.set('utm_campaign', 'tea_selection');
+    safe.searchParams.set('utm_content', outreachItem()!);
+  }
   return safe.href;
 }
 

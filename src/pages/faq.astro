@@ -12,11 +12,11 @@ const faqs = [
   },
   {
     "question": "Можно сначала попробовать чай?",
-    "answer": "Для пуэра из каталога можно выбрать до пяти позиций на странице образцов. Для другого китайского чая сначала уточним сорт и возможность пробы. Образцы платные, цену и отправку согласуем заранее."
+    "answer": "Выберите до пяти позиций из каталога пуэра и ГАБА или напишите, какой чай ищете. Проверим, можно ли взять пробники из той партии, которую предлагаем. Образцы платные. Вес, стоимость и пересылку согласуем до отправки."
   },
   {
     "question": "Как узнать цену?",
-    "answer": "Для листового чая напишите нам название и примерный объём, чтобы получить оптовую цену. Для пуэра из каталога можно отправить запрос из карточки: название товара добавится автоматически."
+    "answer": "Соберите несколько чаёв в одном запросе. Для рассыпного чая попросите цену за килограмм, для блинов и кирпичей — за штуку. Если объём ещё не определён, так и напишите. Уточним, на какое количество рассчитана цена."
   },
   {
     "question": "Не знаю, какой чай выбрать. Что делать?",
@@ -36,7 +36,7 @@ const faqs = [
   },
   {
     "question": "Как уточнить оплату и документы?",
-    "answer": "Условия оплаты согласуем по конкретному заказу. Если ваш импортёр запросил конкретный документ, пришлите его название: проверим, можно ли получить его на эту партию."
+    "answer": "До оплаты сверьте продавца в счёте, получателя денег, валюту, способ оплаты и условия передачи товара. Если реквизиты отличаются от согласованных, остановитесь и свяжитесь с нами по знакомому каналу. Список документов для импортёра проверим по конкретной партии."
   }
 ];
 const answerIds = ['minimum-order', 'carton', 'paid-samples', 'price', 'tea-selection', 'forwarder', 'shipping', 'batch-details', 'payment-documents'];
@@ -55,6 +55,22 @@ const links: Record<number, [string, string]> = {
 };
 ---
 <InformationPage title="Вопросы перед заказом" description="Количество, образцы и доставка. Коротко о том, как начать закупку." path="/faq/" eyebrow="ВОПРОСЫ И ОТВЕТЫ" actionTitle="Остался вопрос?" actionText="Задать вопрос">
+  <section id="first-purchase" class="faq-list first-order" aria-labelledby="first-title">
+    <h2 id="first-title">Первая закупка в Китае. Что войдёт в расчёт?</h2>
+    <p>Допустим, для магазина вы выбираете шу пуэр и ГАБА на развес. Вот как сверить предложение до оплаты. Цены и наличие уточняем по запросу.</p>
+    <dl>
+      <dt>Чай</dt>
+      <dd><a class="info-link" href="/catalog/product/2017-ripe-puerh-cake-xiongfeng7571-xiongfeng/">«Сюнфэн 7571»</a> — цена за блин 357 г и сумма за нужное число блинов. <a class="info-link" href="/catalog/product/other-tea-gaba-lvbaoshigaba/">ГАБА «Изумруд»</a> — цена за кг и общий вес. Сверьте валюту и срок действия цены.</dd>
+      <dt>Проба и партия</dt>
+      <dd>Уточните вес и стоимость каждого пробника, пересылку и обозначение партии. При повторном заказе пришлите фото этикетки. Если партия сменилась, обсудим, что сравнить заново.</dd>
+      <dt>Упаковка</dt>
+      <dd>Для чая на развес проверьте вес нетто. Для пачек под вашей маркой — сколько выйдет пачек, входят ли фасовка, пакет и печать в цену.</dd>
+      <dt>Доставка</dt>
+      <dd>Если у вас есть перевозчик в Китае, укажите его склад. Если нужен расчёт до вашего города, напишите страну, город и, если знаете, индекс. До оплаты согласуйте, где получаете чай, кто отвечает за оформление и кто оплачивает перевозку, пошлины и налоги.</dd>
+    </dl>
+    <p>Для небольшой пробы сравните стоимость самого чая и пересылки. Если пересылка получается дороже, можно узнать, какие образцы удастся собрать в одну посылку.</p>
+    <a class="info-link" href="/contact/?topic=mixed-order&intent=both&entry=service#inquiry-form">Запросить цены по списку и стоимость образцов →</a>
+  </section>
   <section class="faq-list" aria-label="Частые вопросы">
     <nav class="faq-jumps" aria-label="Темы вопросов">{groups.map(group => <a href={`#${group.id}`}>{group.title}</a>)}</nav>
     {groups.map(group => <section class="faq-group" id={group.id} aria-labelledby={`${group.id}-heading`}><h2 id={`${group.id}-heading`}>{group.title}</h2>{group.indices.map(index => <details id={answerIds[index]}><summary>{faqs[index].question}</summary><p>{faqs[index].answer}</p>{links[index] && <a class="faq-answer-link" href={links[index][0]}>{links[index][1]} →</a>}</details>)}</section>)}
@@ -75,6 +91,10 @@ const links: Record<number, [string, string]> = {
   window.addEventListener('hashchange', revealAnswer);
 </script>
 <style>
+  .first-order {margin-bottom:3rem!important; scroll-margin-top:100px}
+  .first-order dt {font-weight:700;margin:1rem 0 .2rem;color:var(--color-ink)}
+  .first-order dd {line-height:1.65; margin:0; color:var(--color-muted)}
+  .first-order dl {margin:1.5rem 0}
   details { scroll-margin-top: 100px; }
   details:target { outline: 1px solid #a87c53; outline-offset: 6px; }
   .faq-jumps { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 36px; }

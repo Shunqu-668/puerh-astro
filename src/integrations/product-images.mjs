@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { getProductImg, products } from '../data/products.ts';
 
 // Derivatives are reproducible; source photographs are never overwritten.
 export default function productImages() {
@@ -16,7 +17,8 @@ export default function productImages() {
         const galleryFile = path.join(root, 'src/data/product-gallery.json');
         addWatchFile(galleryFile);
         const gallery = JSON.parse(await fs.readFile(galleryFile, 'utf8'));
-        const sources = new Set(Object.values(gallery).flat());
+        const cardPhotos = new Set(products.map(getProductImg));
+        const sources = new Set([...Object.values(gallery).flat(), ...cardPhotos]);
         async function collect(dir) {
           for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
             const filename = path.join(dir, entry.name);
@@ -35,7 +37,8 @@ export default function productImages() {
           const meta = await sharp(buffer).metadata();
           const hash = createHash('sha256').update(buffer).update('webp-v1-82-90').digest('hex').slice(0, 20);
           const variants = [];
-          for (const width of [...new Set([160, 320, 640, 960, 1280].filter(w => w < meta.width).concat(meta.width))]) {
+          const cardWidths = cardPhotos.has(src) ? [384, 512] : [];
+          for (const width of [160, 320, ...cardWidths, 640, 960, 1280].filter(w => w < meta.width).concat(meta.width)) {
             const name = `${hash}-${width}.webp`;
             const filename = path.join(out, name);
             try { await fs.access(filename); }
@@ -43,7 +46,8 @@ export default function productImages() {
               await fs.writeFile(filename, await sharp(buffer).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 82, effort: 5 }).toBuffer());
             }
             const size = await sharp(filename).metadata();
-            variants.push({ src: `/images/optimized-products/${name}`, width: size.width, height: size.height, bytes: (await fs.stat(filename)).size });
+            variants.push({ src: `/images/optimized-products/${name}`, width: size.width, height: size.height, bytes: (await fs.stat(filename)).size,
+              ...(width < meta.width && cardWidths.includes(width) ? { cardOnly: true } : {}) });
           }
           // Full native resolution is reserved for opening the detail viewer.
           const fullName = `${hash}-detail.webp`;

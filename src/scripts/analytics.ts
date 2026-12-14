@@ -1,19 +1,28 @@
 // Only fixed event names and non-personal, allowlisted context leave the site.
 import { activeArticle, currentPurchaseSource, sourceForBuyingLink, sourceParameters, type ArticleEntry } from './article-source';
-import { qaParameters, measurementURL, measurementReferrer, measuredCategories, measuredServices, measuredProductSlugs, measuredArticleSlugs, navigationParameters, catalogFilterParameters, type NavigationAction, type NavigationPlacement, type CatalogFilterState, type CatalogFilterAction } from './measurement-context';
+import { materialParameters, connectMaterials, skipMeasurement, qaParameters, measurementURL, measurementReferrer, measuredCategories, measuredServices, measuredProductSlugs, measuredArticleSlugs, navigationParameters, catalogFilterParameters, type NavigationAction, type NavigationPlacement, type CatalogFilterState, type CatalogFilterAction } from './measurement-context';
 import { isRequestReference } from './request-reference';
 export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error', 'pd_navigation', 'pd_catalog_filter'] as const;
 type Goal = typeof goalNames[number];
 export type FormError = 'validation' | 'selection' | 'server' | 'response' | 'network' | 'timeout';
-type Context = { form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string };
+type Context = { selection?: 'preset' | 'manual';  form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string };
 type MetricsWindow = Window & { ym?: (...args: unknown[]) => void };
 export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEntry | null | undefined = currentPurchaseSource()) {
   if (!['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname)) return;
   const ym = (window as MetricsWindow).ym;
   if (typeof ym !== 'function') return;
-  if (!(goalNames as readonly string[]).includes(goal)) return;
-  const params = { ...sourceParameters(article ?? undefined), ...qaParameters() };
+  if (!(goalNames as readonly string[]).includes(goal) || skipMeasurement()) return;
+  const params = { ...sourceParameters(article ?? undefined), ...materialParameters(), ...qaParameters() };
   if (/^\/[a-z0-9/-]*$/.test(location.pathname)) params.page = location.pathname;
+  if (goal === 'pd_sample_select' && (context.selection === 'preset' || context.selection === 'manual')) params.selection = context.selection;
+  const form = document.querySelector<HTMLFormElement>('form[data-inquiry-form]');
+  if (form && (context.form || goal === 'pd_contact_click')) {
+    const { entry, intent, trade, itemCount } = form.dataset;
+    if (entry && ['header','product','sticky','catalog','article','content','footer','service','direct'].includes(entry)) params.entry = entry;
+    if (intent && ['sample','both','quote'].includes(intent)) params.intent = intent;
+    if (trade && ['wholesale','private-label'].includes(trade)) params.trade = trade;
+    if (itemCount && /^(0|[1-9]\d?)$/.test(itemCount) && Number(itemCount) <= measuredProductSlugs.size) params.items = itemCount;
+  }
   if (context.form && ['contact', 'sample'].includes(context.form)) params.form = context.form;
   if (context.destination && ['contact', 'sample'].includes(context.destination)) params.destination = context.destination;
   if (context.channel && ['telegram', 'whatsapp', 'vk', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
@@ -98,7 +107,7 @@ function trackCatalogFilters(main: Element): () => void {
     let pendingAction: CatalogFilterAction | undefined;
     const state = (filterAction: CatalogFilterAction): CatalogFilterState => ({
       searchUsed: Boolean(query.value.trim()),
-      teaType: type?.value || (location.pathname === '/catalog/raw-puerh/' ? 'raw' : location.pathname === '/catalog/ripe-puerh/' ? 'ripe' : 'all'),
+      teaType: type?.value || root.dataset.fixedType || (location.pathname === '/catalog/raw-puerh/' ? 'raw' : location.pathname === '/catalog/ripe-puerh/' ? 'ripe' : 'all'),
       shape: shape.value || 'all', sort: sort.value || 'default', resultCount: Number(result.textContent), filterAction,
     });
     // Free text exists only in this in-memory dedup key, never in event parameters.
@@ -184,7 +193,9 @@ function trackPageContent() {
 
 export function initializeAnalytics() {
   if (initialized || !['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname)) return;
+  if (skipMeasurement()) return;
   initialized = true;
+  connectMaterials();
   const w = window as any;
   w.ym = w.ym || function (...args: unknown[]) { (w.ym.a = w.ym.a || []).push(args); };
   w.ym.l = Date.now();
@@ -193,12 +204,13 @@ export function initializeAnalytics() {
   tag.src = 'https://mc.yandex.ru/metrika/tag.js';
   document.head.append(tag);
   const qa = qaParameters();
-  w.ym(109468811, 'init', { defer: true, clickmap: true, accurateTrackBounce: true, trackLinks: true, webvisor: true, ...(qa.traffic_type ? { params: qa } : {}) });
+  w.ym(109468811, 'init', { defer: true, clickmap: true, accurateTrackBounce: true, trackLinks: false, webvisor: true, ...(qa.traffic_type ? { params: qa } : {}) });
   let previousPage: string | undefined;
   const pageview = () => {
+    if (skipMeasurement()) return;
     const url = measurementURL();
     if (previousPage === url) return;
-    w.ym(109468811, 'hit', url, { title: document.title, referer: measurementReferrer(previousPage ?? document.referrer), params: { ...sourceParameters(currentPurchaseSource()), ...qaParameters() } });
+    w.ym(109468811, 'hit', url, { title: document.title, referer: measurementReferrer(previousPage ?? document.referrer), params: { ...sourceParameters(currentPurchaseSource()), ...materialParameters(), ...qaParameters() } });
     previousPage = url;
   };
   pageview();

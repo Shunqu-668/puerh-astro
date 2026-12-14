@@ -1,0 +1,13 @@
+<div class="receipt" data-receipt hidden>
+  <div class="ref-area">
+    <span>Номер запроса</span>
+    <code data-request-ref class="ym-hide-content"></code>
+    <button type="button" data-copy-ref>Скопировать номер</button>
+  </div>
+  <span role="status" data-copy-status></span>
+</div>
+<style>
+  .ref-area { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #62666a; }
+  code { display: block; overflow-wrap: anywhere; color:#f5f5f2; font-size: .8rem; line-height: 1.6; margin-top: .25rem; }
+  button { text-decoration: underline; text-underline-offset: 3px; cursor:pointer; min-height:44px; }
+</style>

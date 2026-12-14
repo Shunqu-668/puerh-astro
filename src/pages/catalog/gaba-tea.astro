@@ -9,7 +9,7 @@ import { products } from '../../data/products';
 import { jsonLd } from '../../lib/seo';
 
 const gabaProducts = products.filter(product => product.type === 'gaba');
-const inquiryHref = '/contact/?topic=other-tea#inquiry-form';
+const inquiryHref = '/contact/?topic=gaba-tea#inquiry-form';
 const breadcrumbs = {
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [
@@ -39,18 +39,18 @@ const breadcrumbs = {
       <div class="gaba-intro">
         <div>
           <h2>С какого чая начать?</h2>
-          <p>Для чайной карты или продажи на развес посмотрите рассыпные позиции. У «Цзя Е» есть три варианта, а в описаниях четырёх серий — «Изумруд», «Сапфир», «Янтарь» и «Рубин» — указана разная обжарка. Выберите конкретную позицию; условия платного образца согласуем до покупки партии.</p>
+          <p>Если в чайной уже есть сильно обжаренный ГАБА-улун, для сравнения посмотрите <a class="gaba-detail" href="/catalog/product/other-tea-gaba-lvbaoshigaba/">«Изумруд» лёгкой обжарки</a>. Для «Цзя Е» укажите, какой из трёх вариантов вы хотите попробовать. Можно запросить сразу несколько пробников.</p>
         </div>
         <div>
-          <h2>Если нужен чайный экстракт</h2>
-          <p>«Ча гао» представлен отдельно: на фото кубики в индивидуальной обёртке. Перед заказом уточним состав, массу кубика, способ приготовления и фасовку. Для такого формата удобно сначала согласовать, как вы собираетесь его подавать или продавать.</p>
+          <h2>Смола ГАБА или листовой чай?</h2>
+          <p>Если ищете «смолу ГАБА» или «ча гао», откройте <a href="/catalog/product/other-tea-gaba-gabachagao/" class="gaba-detail">чайный экстракт в кубиках</a>. Запросите состав, вес одного кубика и количество в пачке, чтобы посчитать цену за порцию.</p>
         </div>
       </div>
       <CatalogBrowser products={gabaProducts} fixedType="gaba" />
       <section class="gaba-order" aria-labelledby="gaba-order-title">
         <h2 id="gaba-order-title">Как получить цену и образец</h2>
         <p>Для первого запроса достаточно названия чая и примерного объёма. Если уже знаете вес одной пачки и город получения, добавьте их. Для готового чая нет фиксированного минимального заказа: проверим предлагаемый вариант и рассчитаем цену на нужное вам количество.</p>
-        <p>Указанные в карточках фасовки — варианты для согласования с заказом. Стоимость образца и пересылки сообщим отдельно до отправки.</p>
+        <p>Фасовку уточним по партии. Если хотите начать с пробы, <a class="gaba-detail" href="/sample/">отметьте нужные чаи</a>. До отправки сообщим стоимость образцов и пересылки.</p>
         <CTAButton href={inquiryHref}>Запросить цену на ГАБА-чай</CTAButton>
         <a class="gaba-other" href="/catalog/oolong-tea/">Посмотреть улуны →</a>
       </section>
@@ -58,6 +58,7 @@ const breadcrumbs = {
   </section>
 </Layout>
 <style>
+  .gaba-detail { color:#e8ad73; text-decoration:underline; }
   .gaba-intro { display:grid; grid-template-columns:1fr 1fr; gap:32px; margin:28px 0 36px; }
   .gaba-intro h2,.gaba-order h2 { font-size:clamp(1.25rem,2.5vw,1.65rem); line-height:1.35; font-weight:650; margin-bottom:14px; }
   .gaba-intro p,.gaba-order p { color:var(--color-muted,#b7bac1); font-size:.94rem; line-height:1.8; }

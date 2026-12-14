@@ -1,0 +1,14 @@
+---
+interface Props { sku: string; name: string; }
+const { sku, name } = Astro.props;
+---
+<div class="quote-toggle" data-quote-toggle hidden>
+  <button type="button" aria-pressed="false" data-quote-sku={sku} data-name={name}>+ В заявку</button>
+  <a href="/contact/?list=1&entry=catalog#inquiry-form" data-quote-open hidden>К заявке</a>
+</div>
+<style>
+  .quote-toggle:not([hidden]) { display: flex; min-width: 0; border: 1px solid #544838; border-radius: 4px; background: #191b1e; margin-top: 6px; }
+  .quote-toggle button, .quote-toggle a:not([hidden]) { display: flex; align-items: center; justify-content: center; flex: 1; padding: 7px 4px; min-height: 44px; color: #efb77d; cursor: pointer; font-size: .82rem; font-weight: 600; text-align: center; }
+  .quote-toggle button[aria-pressed=true] { flex: 0 0 40px; border-right: 1px solid #544838; font-size: 1.2rem; }
+  .quote-toggle button:hover, .quote-toggle a:hover { background: #30271f; }
+</style>

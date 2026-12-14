@@ -26,7 +26,7 @@ const featured = selection.items.map(item => {
       <div class="tea-hero-overlay"></div>
       <div class="shell tea-hero-content">
         <h1>Чай оптом из Китая<br />для вашего магазина</h1>
-        <p class="tea-intro">Ищете улун на развес или чай для своей марки? Подберём варианты в Гуанчжоу и уточним цену на ваш объём. Для закупки пуэра у нас есть отдельный каталог шу и шэна.</p>
+        <p class="tea-intro">Нужны блины шу пуэра, улун на развес или чай в пачках под вашей маркой? Соберите всё в одном запросе. Подберём чай в Гуанчжоу и посчитаем цены по каждой позиции.</p>
         <div class="tea-actions">
           <a href="/catalog/other-tea/" class="action-flame tea-button">Подобрать китайский чай <span aria-hidden="true">→</span></a>
           <a href="#tea-selection" class="tea-button tea-button-outline">Выбрать пуэр</a>
@@ -43,7 +43,7 @@ const featured = selection.items.map(item => {
 
     <section class="tea-sourcing shell" aria-labelledby="leaf-tea-heading">
       <h2 id="leaf-tea-heading">Какой чай нужен вашему магазину?</h2>
-      <p>Выберите направление подбора. Обсудим знакомый сорт или предложим варианты для платной пробы; цену и доступную партию уточним под ваш запрос.</p>
+      <p>Есть фото пачки или название на китайском? Этого хватит, чтобы начать поиск. А если хотите расширить ассортимент, расскажите, какой чай у вас уже берут и чего не хватает.</p>
       <nav aria-label="Листовой китайский чай оптом">
         {commercialTeas.map(tea => <a href={`/catalog/${tea.slug}/`}>{tea.name} оптом <span aria-hidden="true">→</span></a>)}
         <a href="/catalog/gaba-tea/">ГАБА-чай в каталоге <span aria-hidden="true">→</span></a>
@@ -53,7 +53,7 @@ const featured = selection.items.map(item => {
     <section id="tea-selection" class="tea-selection">
       <div class="shell">
         <div class="tea-section-heading">
-          <div><h2>Пуэр оптом из нашего каталога</h2></div>
+          <div><h2>Пуэр оптом из Китая</h2></div>
           <a href="/catalog/" class="tea-link">Каталог чая: {products.length} позиций <span aria-hidden="true">→</span></a>
         </div>
         <nav class="tea-category-links" aria-label="Категории чая">
@@ -84,7 +84,14 @@ const featured = selection.items.map(item => {
         </div>
       </div>
     </section>
-    <div class="shell"><SupplyOptions /><CompanyStory /></div>
+    <div class="shell">
+      <section class="mixed-start">
+        <div><h2>Покупаете в Китае впервые?</h2>
+        <p>Добавьте в один запрос блин шу, два разных ГАБА-чая и чайную смолу. Сначала узнайте, сколько стоит каждый чай и можно ли взять его на пробу. Вес партии можно уточнить позже.</p></div>
+        <div><a href="/contact/?topic=mixed-order&intent=both&entry=content#inquiry-form" class="tea-button action-flame">Узнать цены на чай и пробники</a>
+        <a href="/faq/#first-purchase" class="tea-link">Из чего складывается цена с доставкой →</a></div>
+      </section>
+      <SupplyOptions /><CompanyStory /></div>
     <section class="tea-purchase">
       <div class="shell tea-purchase-grid">
         <div>
@@ -104,3 +111,10 @@ const featured = selection.items.map(item => {
     </section>
   </div>
 </Layout>
+<style>
+  .mixed-start {display:flex;gap:1.6rem;align-items:center;justify-content:space-between;padding:2rem 0;border-block:1px solid #8885;flex-wrap:wrap}
+  .mixed-start div:first-child {flex:1 1 28rem;max-width:67ch}
+  .mixed-start p {margin-top:12px;line-height:1.7;color:var(--color-muted)}
+  .mixed-start div:last-child {display:grid;gap:.75rem;max-width:100%}
+  .mixed-start .tea-button {white-space:normal;line-height:1.35;text-align:center}
+</style>

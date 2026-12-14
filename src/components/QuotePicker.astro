@@ -1,0 +1,41 @@
+<div class="quote-picker" hidden data-quote-picker>
+  <input name="selected_products" type="hidden" class="ym-disable-keys ym-hide-content" />
+  <div class="choice-title" data-topic-extra hidden><span></span><button type="button" aria-label="Убрать тему" data-quote-remove>×</button></div>
+  <div data-quote-items class="ym-hide-content"></div>
+  <template id="quote-item">
+    <div data-quote-item>
+      <div class="choice-title">
+        <span data-quote-title></span>
+        <button type="button" data-quote-remove>×</button>
+      </div>
+      <input class="form-input ym-disable-keys ym-hide-content" data-quote-quantity type="text" maxlength="44" autocomplete="off" placeholder="Сколько (шт. или кг)" />
+    </div>
+  </template>
+  <details data-quote-details>
+    <summary>Добавить чай из каталога</summary>
+    <label for="quote-search" class="sr-only">Поиск по каталогу</label>
+    <input type="search" id="quote-search" placeholder="Название, вид чая или год" autocomplete="off" class="form-input ym-disable-keys ym-hide-content" />
+    <div data-quote-options></div>
+    <p hidden data-quote-empty>Совпадений нет. Укажите в комментарии, какой чай вам нужен.</p>
+    <button type="button" data-quote-done>Готово</button>
+  </details>
+  <p data-quote-count aria-live="polite"></p>
+  <button type="button" data-quote-load hidden></button>
+  <p data-quote-note hidden>Можно указать вес в килограммах или количество штук. Если пока выбираете, оставьте поле пустым.</p>
+</div>
+<style>
+  [data-quote-item] { margin-bottom:10px; }
+  .choice-title[hidden], [hidden] { display:none; }
+  .choice-title { display: flex; gap: .5rem; color:#e8ad73; align-items: center; font-size:.85rem; line-height:1.45; overflow-wrap:anywhere; }
+  .choice-title span { flex:1; }
+  button, summary { color:#e8ad73; cursor:pointer; min-height:44px; font-size:.85rem; }
+  [data-quote-remove] { min-width:44px; font-size:1.25rem; }
+  summary { padding: .7rem 0; }
+  [data-quote-options] { max-height: 230px; overflow-y: auto; overscroll-behavior: contain; margin-top:.4rem; }
+  [data-quote-options] :global(button:not([hidden])) { display:block; text-align:left; width:100%; min-height:44px; font-size:.85rem; cursor:pointer; border-bottom:1px solid #41444a; line-height:1.45; color:#d6d8dc; padding:.55rem .25rem; overflow-wrap:anywhere; }
+  [data-quote-options] :global(button[aria-pressed=true]) { color:#e8ad73; background:#2b241c; }
+  [data-quote-options] :global(button:hover) { background:#24272b; }
+  [data-quote-done] { padding:.45rem 1rem; border:1px solid #98734f; border-radius:4px; margin:.5rem 0; }
+  p { margin-top:.25rem; color:#bfc3ca; font-size:.8rem; line-height:1.5; }
+  p:empty { display:none; }
+</style>
