@@ -1,0 +1,87 @@
+---
+import ContactChannels from './ContactChannels.astro';
+import { teaTypes, teaKeys, whiteKeys, whiteTeas, teaSelectionLabel } from '../scripts/tea-selection';
+import '../styles/wholesale.css';
+
+const links: Record<keyof typeof teaTypes, string> = {
+  puer: '#tea-selection', oolong: '/catalog/oolong-tea/', red: '/catalog/red-tea/',
+  green: '/catalog/green-tea/', white: '/contact/?pick=white&intent=quote&entry=content#inquiry-form',
+  gaba: '/catalog/gaba-tea/',
+};
+---
+<section class="sl-hero" aria-label="Китайский чай оптом">
+  <div class="sl-scenes">
+    <img class="sl-picture" src="/images/wholesale/pour.webp" width="1672" height="941" alt="Из глиняного чайника льют янтарный чай в светлую пиалу" fetchpriority="high"/>
+  </div>
+  <div class="shell sl-position">
+    <div class="sl-message">
+      <div class="sl-buyers">Для магазинов и чайных брендов</div>
+      <h1>Чай оптом <span>из Китая</span></h1>
+      <p>Подберём чай по фото или списку и рассчитаем оптовую цену на ваш объём.</p>
+      <div class="sl-actions">
+        <a class="sl-primary" data-tea-action="quote" data-tea-intent="quote" href="/contact/?intent=quote&amp;entry=content#inquiry-form">Запросить цену <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h17M14 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+        <a class="sl-secondary" href="/sample/" data-tea-trigger="sample" aria-haspopup="dialog">Выбрать образцы</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="tea-range" class="sl-range shell" aria-labelledby="range-title">
+  <div class="sl-range-title"><h2 id="range-title">Выберите чай</h2><a class="sl-more" href="/catalog/">Весь каталог <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h17M14 5.5l6.5 6.5-6.5 6.5"/></svg></a></div>
+  <nav class="sl-grid" aria-label="Виды чая">
+    {teaKeys.map(key => (
+      <a class="sl-tile" data-tea-trigger={key} href={links[key]} aria-haspopup="dialog">
+        <picture><img alt="" src={'/images/wholesale/'+key+'.webp'} width={key === 'gaba' ? 680 : 446} height={key === 'gaba' ? 380 : 446} decoding="async" /></picture>
+        <strong>{teaSelectionLabel([key])}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></strong>
+      </a>
+    ))}
+  </nav>
+  <div class="sl-terms" id="sl-source" tabindex="-1">
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10M7 5.2l9 4v4"/></svg><span>Для готового чая нет фиксированного минимума заказа.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18c0 5-3.5 9-9 9s-9-4-9-9ZM8.5 21h7M9 3c-2 2 2 2 0 4m6-4c-2 2 2 2 0 4"/></svg><span>Можно заказать небольшие платные образцы.</span></div>
+  </div>
+  <div class="sl-source">
+    <div>
+      <h2>Есть фото или список чаёв?</h2>
+      <p>Отправьте фото упаковки или список в чат. На рынке Фанцунь в Гуанчжоу подберём чай для вашего магазина и рассчитаем цену по каждой позиции.</p>
+    </div>
+    <div class="sl-chat"><ContactChannels mode="sourcing" /></div>
+  </div>
+  <details class="sl-info"><summary>Как получить заказ <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+   <div><p>Можем передать заказ вашему перевозчику в Китае. Если нужна доставка до вас, укажите страну и город. Уточним срок и стоимость отдельно.</p></div>
+  </details>
+</section>
+<dialog class="sl-picker" aria-labelledby="pick-title">
+ <div class="sl-inner">
+  <div class="sl-cap">
+   <h2 id="pick-title" tabindex="-1">Выберите чай</h2>
+   <button type="button" class="sl-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="sl-pickbody">
+   <fieldset class="sl-mode"><legend>Что вы хотите узнать?</legend>
+    <label><input type="radio" name="purpose" value="quote"><span>Цена</span></label>
+    <label><input type="radio" name="purpose" value="sample"><span>Образцы</span></label>
+    <label><input type="radio" name="purpose" value="both"><span>Цена и образцы</span></label>
+   </fieldset>
+   <div class="sl-sub">Можно выбрать несколько видов чая</div>
+   <div class="sl-options" role="group" aria-label="Выберите чай"></div>
+   <div class="sl-white" hidden>
+    <div>Какой белый чай найти?</div>
+    <div class="sl-varieties">
+     {whiteKeys.map(key => <label><input type="checkbox" value={key} /><span>{whiteTeas[key]}</span></label>)}
+    </div>
+   </div>
+   <a class="sl-catalog sl-more" data-tea-action="catalog" href="/sample/"><span>Выбрать пуэр и ГАБА по названию</span> <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h17M14 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+   <div class="sl-letter" hidden>
+    <p class="sl-summary" aria-live="polite"></p>
+   </div>
+  </div>
+  <div class="sl-footer">
+   <a class="sl-request" data-tea-action="form" href="/contact/?intent=sample&amp;entry=content#inquiry-form">К заявке <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12h17M14 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+   <a class="sl-draft" data-tea-action="telegram" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 28 28" aria-hidden="true"> <circle cx="14" cy="14" r="13" fill="#2ca8e4"></circle> <path fill="#fff" d="M6.1 13.35c4.6-2.02 9.38-4 13.86-5.79 1.07-.3 1.28.36 1.16 1.08l-2.13 11.61c-.2 1.14-.79 1.44-1.74.83l-4.52-3.25c-.84-.6-.6-1.05-.04-1.59l5.01-4.66c.34-.34.06-.59-.3-.35l-6.82 4.48c-.56.36-1.06.39-1.7.21l-2.83-.88c-.9-.29-.88-.97.05-1.69Z"></path> </svg> Telegram</a>
+  </div>
+ </div>
+</dialog>
+<script>
+  import { setupTeaPicker } from '../scripts/tea-picker';
+  document.addEventListener('astro:page-load', setupTeaPicker);
+</script>

@@ -1,5 +1,6 @@
 import { readQuote, saveQuote, uniqueProducts, inquiryConfig, publicDraft } from './quote-data';
 import { teaSearchMatcher } from './tea-search';
+import { parseTeaSelection, teaSelectionLabel } from './tea-selection';
 import { importPrivateLabelBrief } from './private-label-handoff';
 
 type ProductChoice = { slug: string; name: string; search: string };
@@ -10,6 +11,11 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
   const config = inquiryConfig(params, isSample, form.dataset.entry);
   const topics: Record<string,string> = JSON.parse(form.dataset.inquiryTopics || '{}');
   let topic = Object.hasOwn(topics, config.topic) ? topics[config.topic] : '';
+  // Keep existing product, basket and private-label links independent of home selections.
+  const useTeaSelection = form.id === 'inquiry-form' &&
+    !['topic', 'product', 'list', 'item', 'trade'].some(key => params.has(key));
+  let teaCodes = useTeaSelection ? parseTeaSelection(params) : [];
+  if (teaCodes.length) topic = teaSelectionLabel(teaCodes);
   const catalogue: ProductChoice[] = JSON.parse(form.dataset.productCatalog || '[]');
   const bySlug = new Map(catalogue.map(item => [item.slug, item]));
   const known = new Set(bySlug.keys());
@@ -41,6 +47,7 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
     'gaba-tea': 'Например, хочу сравнить ГАБА разной обжарки. Какие образцы можно взять?',
   };
   if (topic && Object.hasOwn(hints, config.topic)) message.placeholder = hints[config.topic];
+  if (teaCodes.length) message.placeholder = 'Укажите примерный объём по каждому чаю или опишите, какой вкус вы ищете.';
 
   function refresh() {
     const names = isSample ? sampleChoices() : picked.map(label);
@@ -54,13 +61,17 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
     if (!isSample) {
       const first = picked[0];
       const name = first ? label(first) : '';
+      // The home selection stays above any individual catalogue products added later.
+      const hasTea = teaCodes.length > 0;
+      const heading = hasTea ? topic : name || topic;
+      form.dataset.teaCodes = teaCodes.join('.');
       field('product_requested').value = name;
       field('product_sku').value = first || '';
       field('inquiry_topic').value = topic;
-      form.querySelector('#selected-product')!.classList.toggle('hidden', picked.length > 1 || (!first && !topic));
-      form.querySelector('#selected-product-name')!.textContent = name || topic;
-      form.querySelector('#clear-product')!.setAttribute('aria-label', 'Убрать: ' + (name || topic));
-      form.querySelector<HTMLElement>('[data-topic-extra]')!.hidden = !first || !topic;
+      form.querySelector('#selected-product')!.classList.toggle('hidden', !heading || (!hasTea && picked.length > 1));
+      form.querySelector('#selected-product-name')!.textContent = heading;
+      form.querySelector('#clear-product')!.setAttribute('aria-label', 'Убрать: ' + heading);
+      form.querySelector<HTMLElement>('[data-topic-extra]')!.hidden = hasTea || !first || !topic;
       form.querySelector('[data-topic-extra] span')!.textContent = topic;
       const quantities = Array.from(form.querySelectorAll<HTMLInputElement>('[data-quote-quantity]'));
       field('selected_products').value = picked.map((slug, i) => {
@@ -103,7 +114,7 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
       remove.setAttribute('aria-label', 'Убрать: ' + label(slug));
       remove.onclick = () => toggle(slug);
       row.querySelector('[data-quote-title]')!.textContent = label(slug).replace(' · ГАБА · ', ' · ');
-      row.querySelector<HTMLElement>('.choice-title')!.hidden = picked.length === 1;
+      row.querySelector<HTMLElement>('.choice-title')!.hidden = !teaCodes.length && picked.length === 1;
       row.querySelector('[data-quote-quantity]')!.setAttribute('aria-label', 'Количество, если известно: ' + label(slug));
       return row;
     });
@@ -160,13 +171,14 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
   });
   const clearTopic = () => {
     topic = '';
+    teaCodes = [];
     message.placeholder = originalHint;
     if (config.topic === 'private-label') trade.value = 'wholesale';
-    refresh();
+    renderItems();
   };
   form.querySelector('[data-topic-extra] button')!.addEventListener('click', clearTopic);
   form.querySelector('#clear-product')!.addEventListener('click', () => {
-    if (picked.length) toggle(picked[0]);
+    if (picked.length && !teaCodes.length) toggle(picked[0]);
     else clearTopic();
     form.querySelector<HTMLElement>('#selected-product:not(.hidden) button, [data-quote-details] summary')?.focus();
   });

@@ -11,6 +11,7 @@ const navItems = [
   { href: "/about/", ru: "О нас", en: "About" },
   { href: "/blog/", ru: "Блог", en: "Blog" },
 ];
+const home = Astro.url.pathname === '/';
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const active = (href: string) => currentPath === href.replace(/\/$/, "") || currentPath.startsWith(href);
 ---
@@ -29,7 +30,10 @@ const active = (href: string) => currentPath === href.replace(/\/$/, "") || curr
         ))}
       </nav>
       <div class="flex items-center gap-3">
-        <a href={quote} class="nav-quote" data-product={sku} data-quote-nav={quote}>Запросить цену</a>
+        <a href={home ? '#sl-source' : quote} class="nav-quote" data-product={sku} data-quote-nav={home ? '#sl-source' : quote}>
+          {home && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M20.8 11.5a8.8 8.8 0 0 1-12 8.3l-5.4 1.5L5 16.5a8.85 8.85 0 1 1 15.8-5Z"/><path d="M8.5 10h7M8.5 14H13"/></svg>}
+          {home ? 'Связаться' : 'Запросить цену'}
+        </a>
         <button id="menu-btn" type="button" class="lg:hidden p-2 text-ink" aria-label="Меню" aria-controls="mobile-menu" aria-expanded="false">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path id="menu-icon-open" stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>

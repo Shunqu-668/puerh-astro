@@ -715,10 +715,10 @@ try {
   assert.doesNotMatch(await contacts.innerText(), /@|\d{5}|puerhdirect|https?:/i);
   checks.push('Six name-only contact actions with isolated WeChat copy and channel-only analytics');
   const expectedGoals = ['pd_inquiry_click','pd_sample_select','pd_inquiry_start','pd_inquiry_success','pd_sample_success','pd_contact_click','pd_article_read','pd_product_view','pd_form_error','pd_navigation','pd_catalog_filter'];
-  const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type','material','entry','intent','trade','items'];
+  const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type','material','entry','intent','trade','items','tea_codes','tea_count','tea_action'];
   const specificGoalKeys = {
     pd_sample_select: ['selection'],
-    pd_navigation: ['action','placement','target_path','target_sku','target_article'],
+    pd_navigation: ['action','placement','target_path','target_sku','target_article','stage','tea_changed'],
     pd_catalog_filter: ['search_used','tea_type','shape','sort','result_count','filter_action'],
   };
   for (const event of goals) {
@@ -736,7 +736,11 @@ try {
     if (event[3].items !== undefined) assert.ok(/^\d+$/.test(event[3].items) && Number(event[3].items) <= sourceProducts.length);
     if (event[3].material !== undefined) assert.ok(['catalog_pdf','telegram','vk','vk_channel'].includes(event[3].material));
     if (event[2] === 'pd_sample_select') assert.ok(['preset','manual'].includes(event[3].selection));
-    if (event[2] === 'pd_navigation') {
+    if (event[2] === 'pd_navigation' && event[3].action === 'tea_picker') {
+      assert.equal(event[3].placement, 'supply_options');
+      assert.ok(['open','add','remove','intent'].includes(event[3].stage));
+      assert.equal(event[3].target_path, undefined);
+    } else if (event[2] === 'pd_navigation') {
       assert.ok(['category','service','product','related_article'].includes(event[3].action));
       assert.ok(['header','footer','category_nav','supply_options','product_grid','article_body','related_articles','content'].includes(event[3].placement));
       assert.match(event[3].target_path, /^\/(?:catalog(?:\/[a-z0-9/-]+)?|private-label|blog\/[a-z0-9-]+)\/$/);
@@ -922,7 +926,10 @@ try {
   await page.goto('https://puerhdirect.ru/');
   await screenshot('home-mobile.png');
   await screenshot('home-mobile-fold.png', false);
-  assert.equal(await page.locator('.site-nav').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('.site-nav').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(15, 14, 13)', 'V3 mobile navigation has a solid background above the photo');
+  assert.equal(await page.locator('.sl-tile').count(),6);
+  assert.ok(await page.locator('.sl-tile').last().evaluate(el=>el.getBoundingClientRect().bottom <= innerHeight), 'All categories fit on the first phone screen');
+  assert.ok(await page.locator('.sl-buyers').isVisible(), 'The wholesale audience is named above the fold');
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForFunction(() => document.querySelector('.site-nav')?.dataset.scrolled === 'true');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.site-nav')).opacity === '0');
@@ -954,9 +961,14 @@ try {
   assert.equal(await page.locator('#menu-btn').evaluate(el => el === document.activeElement), true);
   await page.locator('#menu-btn').click();
   await page.locator('#mobile-menu a[href="/sample/"]').click();
+  await page.locator('dialog.sl-picker[open]').waitFor();
+  assert.equal(await page.locator('main').evaluate(el => el.inert), false);
+  await page.locator('.sl-picker .sl-catalog').click();
+  await page.waitForURL('**/sample/**');
+  await page.locator('#sample-form').waitFor();
   await page.locator('#menu-btn').click();
   assert.equal(await page.locator('#mobile-menu').isVisible(), true);
-  checks.push('transparent photo header, scroll state, mobile menu focus containment, Escape, content unlock and navigation reinitialization');
+  checks.push('wholesale photo header, scroll state, mobile menu focus containment, Escape, content unlock and navigation reinitialization');
   // Clicking the logo must not pin the header open on later mouse/touch scrolling.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('https://puerhdirect.ru/');
@@ -976,6 +988,68 @@ try {
   await page.evaluate(() => window.scrollTo(0, 400));
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.site-nav')).opacity === '1');
   checks.push('direction-aware header: downward hide, upward reveal, jitter threshold, keyboard recovery, menu protection and pointer focus');
+  // Verify the browser handoff through the real form and mail builder, with a mocked transport.
+  const pickPanel = page.locator('dialog.sl-picker');
+  const chooseTea = id => pickPanel.locator('label:has(input[value="' + id + '"])').click();
+  const sampleIntents = { quote: 'Оптовая цена', sample: 'Платные образцы', both: 'Цена партии и образцы' };
+  for (const [intent, label] of Object.entries(sampleIntents)) {
+    await page.goto('https://puerhdirect.ru/');
+    await page.locator('.sl-picker[data-ready="true"]').waitFor({ state:'attached' });
+    if (intent === 'sample') {
+      await page.locator('.sl-secondary').click();
+      await chooseTea('white');
+    } else {
+      await page.locator('.sl-tile[data-tea-trigger="white"]').click();
+    }
+    await chooseTea('mudan');
+    await chooseTea('oolong');
+    if (intent === 'both') await chooseTea('both');
+    const go = pickPanel.locator('.sl-request');
+    assert.equal(new URL(await go.evaluate(el => el.href)).searchParams.get('pick'), 'oolong.white.mudan');
+    await go.click();
+    await page.waitForURL('**/contact/**');
+    await page.locator('#selected-product:not(.hidden)').waitFor();
+    const selection = 'Улун, белый чай (Бай Му Дань)';
+    assert.equal(await page.locator('#selected-product-name').innerText(), selection);
+    assert.equal(await page.locator('[name=inquiry_topic]').inputValue(), selection);
+    assert.equal(await page.locator('[name=intent]').inputValue(), intent);
+    assert.equal(await page.locator('[name=message]').inputValue(), '');
+    assert.equal(await page.locator('[data-quote-item]').count(),0);
+    await page.locator('[name=name]').fill('LOCAL_PICK_QA');
+    await page.locator('[name=email]').fill('pick-local@example.invalid');
+    await page.locator('[name=message]').fill('QA_PICKER_NOTE');
+    if (intent === 'quote') {
+      await page.locator('[data-quote-details] summary').click();
+      await page.locator('[data-quote-options] button').first().click();
+      await page.locator('[data-quote-quantity]').first().fill('QA_PICKER_AMOUNT');
+      assert.equal(await page.locator('#selected-product-name').innerText(), selection);
+    }
+    const beforePicker = posts.length;
+    mode = 'success';
+    await page.locator('#submit-btn').click();
+    await page.locator('#form-success:not(.hidden)').waitFor();
+    assert.equal(posts.length,beforePicker + 1);
+    const mailBody = posts.at(-1).body;
+    for (const value of [selection,label,'QA_PICKER_NOTE']) assert.ok(mailBody.includes(value),value);
+    if (intent === 'quote') assert.ok(mailBody.includes('QA_PICKER_AMOUNT'));
+    const receiptId = await page.locator('#form-success [data-request-ref]').innerText();
+    const event = goals.find(g => g[2] === 'pd_inquiry_success' && g[3].request_ref === receiptId)?.[3];
+    assert.deepEqual([event?.tea_codes, event?.tea_count, event?.intent], ['oolong.white.mudan','2',intent]);
+    assert.doesNotMatch(JSON.stringify(goals), /LOCAL_PICK_QA|QA_PICKER_|pick-local@/);
+  }
+  await page.goto('https://puerhdirect.ru/contact/?pick=puer.oolong.red.green.white.gaba.yinzhen.mudan.shoumei&intent=both#inquiry-form');
+  await page.locator('#selected-product:not(.hidden)').waitFor();
+  assert.match(await page.locator('[name=inquiry_topic]').inputValue(), /Шоу Мэй.*ГАБА/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.locator('[name=message]').fill('Retain this note');
+  await page.locator('#clear-product').click();
+  assert.equal(await page.locator('[name=inquiry_topic]').inputValue(), '');
+  assert.equal(await page.locator('[name=message]').inputValue(), 'Retain this note');
+  await page.goto('https://puerhdirect.ru/contact/?pick=white.badvalue&pick=green');
+  await page.locator('[data-preferences]:visible').waitFor();
+  assert.equal(await page.locator('[name=inquiry_topic]').inputValue(), '');
+  checks.push('V3 mixed category + white cultivar: all three intents through actual form and isolated mail, with notes, SKU, receipt analytics, invalid input and clearing');
+
   const beforeLocal = posts.length;
   await page.goto('http://localhost/contact/');
   await page.locator('[name="name"]').fill('LOCAL TEST');
@@ -1034,7 +1108,7 @@ try {
 
   // The wholesale entrance must work for buyers whose tea has no catalogue SKU.
   await page.goto('https://puerhdirect.ru/');
-  await page.getByRole('link', { name: 'Подобрать китайский чай' }).click();
+  await page.locator('.tea-category-links a[href="/catalog/other-tea/"]').click();
   await page.waitForURL('**/catalog/other-tea/');
   for (const [label, topic, expected] of [
     ['Узнать оптовую цену на чай', 'other-tea', 'Подбор листового китайского чая и оптовая цена'],
@@ -1054,7 +1128,9 @@ try {
   // A buyer without a catalogue SKU must keep the selected tea category after navigation.
   for (const tea of commercialTeas) {
     await page.goto('https://puerhdirect.ru/');
-    await page.getByRole('link', { name: tea.name + ' оптом', exact: true }).click();
+    await page.locator('.sl-picker[data-ready="true"]').waitFor({ state:'attached' });
+    await page.locator('.sl-tile[href="/catalog/' + tea.slug + '/"]').click();
+    await page.locator('.sl-picker .sl-catalog').click();
     await page.waitForURL('**/catalog/' + tea.slug + '/');
     await page.getByRole('link', { name: tea.action, exact: true }).first().click();
     await page.waitForURL('**/contact/?topic=' + tea.topic + '#inquiry-form');

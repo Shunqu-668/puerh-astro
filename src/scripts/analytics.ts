@@ -3,11 +3,23 @@ import { maxContact } from '../data/contact-links';
 import { activeArticle, currentPurchaseSource, sourceForBuyingLink, sourceParameters, type ArticleEntry } from './article-source';
 import { materialParameters, connectMaterials, skipMeasurement, qaParameters, measurementURL, measurementReferrer, measuredCategories, measuredServices, measuredProductSlugs, measuredArticleSlugs, navigationParameters, catalogFilterParameters, type NavigationAction, type NavigationPlacement, type CatalogFilterState, type CatalogFilterAction } from './measurement-context';
 import { isRequestReference } from './request-reference';
+import { pickerParameters, teaLinkParameters, teaSelectionParameters, type PickerState, type PickerStep } from './tea-measurement';
 export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error', 'pd_navigation', 'pd_catalog_filter'] as const;
 type Goal = typeof goalNames[number];
 export type FormError = 'validation' | 'selection' | 'server' | 'response' | 'network' | 'timeout';
-type Context = { selection?: 'preset' | 'manual';  form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'max' | 'wechat' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string; deliveryState?: 'accepted' | 'delivered' };
+type Context = {
+  selection?: 'preset' | 'manual'; form?: 'contact' | 'sample'; destination?: 'contact' | 'sample';
+  channel?: 'telegram' | 'max' | 'wechat' | 'whatsapp' | 'vk' | 'email' | 'phone';
+  sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction;
+  placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState;
+  requestRef?: string; deliveryState?: 'accepted' | 'delivered'; picker?: PickerState; teaLink?: DOMStringMap;
+};
 type MetricsWindow = Window & { ym?: (...args: unknown[]) => void };
+
+export function trackTeaPicker(step: PickerStep, codes: string[], intent: string, changed?: string) {
+  trackGoal('pd_navigation', { picker: { step, codes, intent, changed } });
+}
+
 export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEntry | null | undefined = currentPurchaseSource()) {
   if (!['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname)) return;
   const ym = (window as MetricsWindow).ym;
@@ -18,12 +30,16 @@ export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEnt
   if (goal === 'pd_sample_select' && (context.selection === 'preset' || context.selection === 'manual')) params.selection = context.selection;
   const form = document.querySelector<HTMLFormElement>('form[data-inquiry-form]');
   if (form && (context.form || goal === 'pd_contact_click')) {
-    const { entry, intent, trade, itemCount } = form.dataset;
+    const { entry, trade, itemCount, teaCodes } = form.dataset;
+    // The first input can be the intent itself, before the change handler updates dataset.
+    const intent = form.querySelector<HTMLSelectElement>('select[name="intent"]')?.value ?? form.dataset.intent;
+    if (teaCodes) Object.assign(params, teaSelectionParameters(teaCodes.split('.')));
     if (entry && ['header','product','sticky','catalog','article','content','footer','service','direct'].includes(entry)) params.entry = entry;
     if (intent && ['sample','both','quote'].includes(intent)) params.intent = intent;
     if (trade && ['wholesale','private-label'].includes(trade)) params.trade = trade;
     if (itemCount && /^(0|[1-9]\d?)$/.test(itemCount) && Number(itemCount) <= measuredProductSlugs.size) params.items = itemCount;
   }
+  if (location.pathname === '/' && context.teaLink) Object.assign(params, teaLinkParameters(context.teaLink));
   if (context.form && ['contact', 'sample'].includes(context.form)) params.form = context.form;
   if (context.destination && ['contact', 'sample'].includes(context.destination)) params.destination = context.destination;
   if (context.channel && ['telegram', 'max', 'wechat', 'whatsapp', 'vk', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
@@ -40,8 +56,9 @@ export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEnt
     }
   }
   if (goal === 'pd_navigation') {
-    if (!context.action || !context.placement || !context.target) return;
-    const navigation = navigationParameters(context.action, context.placement, context.target);
+    const navigation = context.picker && location.pathname === '/' ? pickerParameters(context.picker)
+      : context.action && context.placement && context.target
+        ? navigationParameters(context.action, context.placement, context.target) : undefined;
     if (!navigation) return;
     Object.assign(params, navigation);
   }
@@ -61,20 +78,23 @@ function navigationPlacement(anchor: Element): NavigationPlacement {
   if (anchor.closest('[data-analytics-article]')) return 'article_body';
   if (anchor.closest('[data-related-articles]')) return 'related_articles';
   if (anchor.closest('.category-nav,.tea-category-links')) return 'category_nav';
-  if (anchor.closest('.supply-options,.tea-sourcing')) return 'supply_options';
+  if (anchor.closest('.supply-options,.tea-sourcing,.sl-range,dialog.sl-picker')) return 'supply_options';
   if (anchor.closest('.catalog-grid,.tea-product-grid')) return 'product_grid';
   return 'content';
 }
 
 document.addEventListener('click', event => {
-  const anchor = (event.target as Element | null)?.closest?.('a[href]');
-  if (!anchor) return;
+  const anchor = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]');
+  // Only an actual fallback link counts as navigation. A handled trigger already
+  // records its own open event, even when its fallback is /sample/ or /contact/.
+  if (!anchor || (anchor.hasAttribute('data-tea-trigger') && event.defaultPrevented)) return;
+  const teaLink = anchor.dataset.teaAction ? anchor.dataset : undefined;
   let url: URL;
   try { url = new URL(anchor.getAttribute('href') || '', location.href); } catch { return; }
   if (url.origin === location.origin) {
     const route = url.pathname.replace(/\/+$/, '');
     if (route === '/contact' || route === '/sample') {
-      trackGoal('pd_inquiry_click', { destination: route === '/sample' ? 'sample' : 'contact' }, sourceForBuyingLink(anchor));
+      trackGoal('pd_inquiry_click', { destination: route === '/sample' ? 'sample' : 'contact', teaLink }, sourceForBuyingLink(anchor));
     }
     const target = route + '/';
     const placement = navigationPlacement(anchor);
@@ -84,7 +104,7 @@ document.addEventListener('click', event => {
       : measuredServices.has(target) ? 'service'
       : product && measuredProductSlugs.has(product) ? 'product'
       : related && measuredArticleSlugs.has(related) && ['article_body', 'related_articles'].includes(placement) ? 'related_article' : undefined;
-    if (action) trackGoal('pd_navigation', { action, placement, target }, sourceForBuyingLink(anchor) ?? activeArticle());
+    if (action) trackGoal('pd_navigation', { action, placement, target, teaLink }, sourceForBuyingLink(anchor) ?? activeArticle());
     return;
   }
   const channel = url.protocol === 'mailto:' ? 'email' : url.protocol === 'tel:' ? 'phone'
@@ -92,7 +112,7 @@ document.addEventListener('click', event => {
     : url.href === maxContact ? 'max'
     : ['wa.me', 'api.whatsapp.com'].includes(url.hostname) ? 'whatsapp'
     : ['vk.com', 'vk.ru'].includes(url.hostname) ? 'vk' : undefined;
-  if (channel) trackGoal('pd_contact_click', { channel }, sourceForBuyingLink(anchor));
+  if (channel) trackGoal('pd_contact_click', { channel, teaLink }, sourceForBuyingLink(anchor));
 });
 
 let initialized = false;

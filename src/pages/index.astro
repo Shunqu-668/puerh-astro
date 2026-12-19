@@ -9,7 +9,7 @@ import { productAlt } from '../lib/product-alt';
 import selection from "../data/home-selection.json";
 import { catalogSpecs } from "../data/catalog-specs";
 import "../styles/home.css";
-import commercialTeas from '../data/commercial-teas.json';
+import WholesaleHome from '../components/WholesaleHome.astro';
 const featured = selection.items.map(item => {
   const product = products.find(p => p.slug === item.slug);
   if (!product) throw new Error(`Unknown homepage product: ${item.slug}`);
@@ -18,38 +18,10 @@ const featured = selection.items.map(item => {
 ---
 <Layout title="Китайский чай оптом для магазинов — пуэр и другие сорта"
   description="Подбираем китайский чай для магазинов и чайных. Запросите цену на улун, зелёный, красный или белый чай либо выберите шу и шэн пуэр в каталоге."
-  ogImage="https://puerhdirect.ru/images/images/hero-bg.webp" canonicalURL="/">
-  <link slot="head" rel="preload" as="image" href="/images/images/hero-bg.webp" fetchpriority="high" />
+  ogImage="https://puerhdirect.ru/images/wholesale/pour.webp" canonicalURL="/">
+  <link slot="head" rel="preload" as="image" href="/images/wholesale/pour.webp" fetchpriority="high" />
   <div class="puerh-home">
-    <section class="tea-hero">
-      <img src="/images/images/hero-bg.webp" alt="" class="tea-hero-image" fetchpriority="high" width="1920" height="1080" />
-      <div class="tea-hero-overlay"></div>
-      <div class="shell tea-hero-content">
-        <h1>Чай оптом из Китая<br />для вашего магазина</h1>
-        <p class="tea-intro">Нужны блины шу пуэра, улун на развес или чай в пачках под вашей маркой? Соберите всё в одном запросе. Подберём чай в Гуанчжоу и посчитаем цены по каждой позиции.</p>
-        <div class="tea-actions">
-          <a href="/catalog/other-tea/" class="action-flame tea-button">Подобрать китайский чай <span aria-hidden="true">→</span></a>
-          <a href="#tea-selection" class="tea-button tea-button-outline">Выбрать пуэр</a>
-        </div>
-      </div>
-    </section>
-    <div class="tea-conditions">
-      <div class="shell">
-        <p><span>Закупка</span>Без фиксированного минимума</p>
-        <p><span>Образцы</span>Платные, цену уточним заранее</p>
-        <p><span>Доставка</span>Условия согласуем отдельно</p>
-      </div>
-    </div>
-
-    <section class="tea-sourcing shell" aria-labelledby="leaf-tea-heading">
-      <h2 id="leaf-tea-heading">Какой чай нужен вашему магазину?</h2>
-      <p>Есть фото пачки или название на китайском? Этого хватит, чтобы начать поиск. А если хотите расширить ассортимент, расскажите, какой чай у вас уже берут и чего не хватает.</p>
-      <nav aria-label="Листовой китайский чай оптом">
-        {commercialTeas.map(tea => <a href={`/catalog/${tea.slug}/`}>{tea.name} оптом <span aria-hidden="true">→</span></a>)}
-        <a href="/catalog/gaba-tea/">ГАБА-чай в каталоге <span aria-hidden="true">→</span></a>
-        <a href="/catalog/other-tea/">Белый, жасминовый и другой чай <span aria-hidden="true">→</span></a>
-      </nav>
-    </section>
+    <WholesaleHome />
     <section id="tea-selection" class="tea-selection">
       <div class="shell">
         <div class="tea-section-heading">
@@ -97,8 +69,8 @@ const featured = selection.items.map(item => {
         <div>
           <p class="tea-overline">ПЕРЕД ЗАКУПКОЙ</p>
           <h2>Сначала попробуйте чай</h2>
-          <p>Выберите до пяти платных образцов.<br />Стоимость и доставку согласуем до отправки.</p>
-          <a href="/sample/" class="tea-link">Выбрать образцы <span aria-hidden="true">→</span></a>
+          <p>Можно начать с платных образцов. Выберите виды чая или до пяти позиций из каталога пуэра и ГАБА.</p>
+          <a href="/sample/" class="tea-link" data-tea-trigger="sample" aria-haspopup="dialog">Выбрать образцы <span aria-hidden="true">→</span></a>
           <p><a href="/blog/kak-sravnit-obraztsy-shu-puera/" class="tea-link">Как сравнить образцы шу пуэра →</a><br /><a href="/blog/ot-obraztsa-k-partii-puera/" class="tea-link">Что согласовать перед заказом партии →</a></p>
         </div>
         <div>

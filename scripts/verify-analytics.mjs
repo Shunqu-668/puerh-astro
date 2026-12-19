@@ -10,6 +10,20 @@ const dist = path.join(root, 'dist');
 const calls = [], errors = [], checks = [];
 const sentPayloads = [];
 const { isRequestReference } = await import(new URL('../src/scripts/request-reference.ts', import.meta.url));
+const { pickerParameters, teaLinkParameters, teaSelectionParameters } = await import(new URL('../src/scripts/tea-measurement.ts', import.meta.url));
+const teaTokens = ['puer', 'oolong', 'red', 'green', 'white', 'gaba', 'yinzhen', 'mudan', 'shoumei'];
+assert.deepEqual(teaSelectionParameters(teaTokens), { tea_codes: teaTokens.join('.'), tea_count: '6' });
+assert.deepEqual(teaSelectionParameters([]), { tea_count: '0' });
+for (const bad of [['white','white'], ['yinzhen'], ['puer','mudan'], ['white','MASK_TEST'], ['green.red'], ['white', null]]) {
+  assert.equal(teaSelectionParameters(bad), undefined);
+}
+const invalidTea = 'MASK_TEST@unknown.invalid';
+assert.equal(pickerParameters({ step: 'open', codes: ['gaba'], intent: invalidTea }), undefined);
+assert.equal(pickerParameters({ step: invalidTea, codes: ['gaba'], intent: 'quote' }), undefined);
+assert.equal(pickerParameters({ step: 'add', codes: ['gaba'], intent: 'quote', changed: invalidTea }).tea_changed, undefined);
+assert.deepEqual(teaLinkParameters({ teaAction: invalidTea, teaIntent: 'both', teaCodes: 'green' }), {});
+assert.deepEqual(teaLinkParameters({ teaAction: 'telegram', teaIntent: invalidTea, teaCodes: 'green.' + invalidTea }), { tea_action: 'telegram' });
+checks.push('Only declared tea codes, combinations, stages, link actions and intents reach the counter; white varieties do not inflate category counts');
 const requestReferencePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const forgedRequestReference = '123e4567-e89b-42d3-a456-426614174000';
 assert.equal(isRequestReference(forgedRequestReference), true);
@@ -351,11 +365,26 @@ try {
   // Real buying navigation is observable without sending arbitrary URLs or text.
   let navigationBefore = goal('pd_navigation').length;
   await page.goto('https://puerhdirect.ru/');
-  await page.locator('main a[href="/catalog/green-tea/"]').first().click();
+  const picker = page.locator('dialog.sl-picker');
+  const beforeGreen = goal('pd_inquiry_click').length;
+  await page.locator('.sl-tile[data-tea-trigger="green"]').click();
+  await picker.waitFor({ state: 'visible' });
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  const openedGreen = goal('pd_navigation').at(-1)[3];
+  assert.equal(openedGreen.action, 'tea_picker');
+  assert.equal(openedGreen.stage, 'open');
+  assert.equal(openedGreen.tea_codes, 'green');
+  assert.equal(openedGreen.tea_count, '1');
+  assert.equal(openedGreen.target_path, undefined);
+  assert.equal(goal('pd_inquiry_click').length, beforeGreen);
+  navigationBefore = goal('pd_navigation').length;
+  await picker.locator('[data-tea-action="catalog"]').click();
   await page.waitForURL('**/catalog/green-tea/');
   await waitGoal('pd_navigation', navigationBefore + 1);
   assert.equal(goal('pd_navigation').at(-1)[3].action, 'category');
   assert.equal(goal('pd_navigation').at(-1)[3].target_path, '/catalog/green-tea/');
+  assert.equal(goal('pd_navigation').at(-1)[3].tea_action, 'catalog');
+  assert.equal(goal('pd_navigation').at(-1)[3].tea_codes, 'green');
   assert.equal(goal('pd_navigation').at(-1)[3].placement, 'supply_options');
   assert.equal(goal('pd_navigation').at(-1)[3].traffic_type, undefined);
   navigationBefore = goal('pd_navigation').length;
@@ -623,10 +652,89 @@ try {
   assert.equal(calls.filter(c => c[1] === 'hit').at(-1)[3]?.params?.traffic_type, undefined);
   checks.push('QA needs one explicit flag, survives same-tab navigation/reload for at most30min, has a working off switch and cannot label ordinary or separate-tab traffic');
 
+  // Protected home → picker → form path. All traffic, including Telegram, remains mocked.
+  await page.goto('https://puerhdirect.ru/?pd_qa=1');
+  const pickerClicks = goal('pd_inquiry_click').length;
+  const pickerStarts = goal('pd_inquiry_start').length;
+  const pickerContacts = goal('pd_contact_click').length;
+  navigationBefore = goal('pd_navigation').length;
+  await page.locator('.sl-actions [data-tea-trigger]').first().click();
+  await picker.waitFor({ state: 'visible' });
+  await waitGoal('pd_navigation', navigationBefore + 1);
+  const emptySample = goal('pd_navigation').at(-1)[3];
+  assert.equal(emptySample.stage, 'open');
+  assert.equal(emptySample.tea_count, '0');
+  assert.equal(emptySample.intent, 'sample');
+  assert.equal(emptySample.traffic_type, 'qa');
+  assert.equal(goal('pd_inquiry_click').length, pickerClicks, 'Opening sample selection is not a visit to /sample/');
+  await page.keyboard.press('Escape');
+  await picker.waitFor({ state: 'hidden' });
+  await page.locator('.sl-tile[data-tea-trigger="white"]').click();
+  await picker.waitFor({ state: 'visible' });
+  const white = picker.locator('.sl-varieties label:has(input[value="yinzhen"])');
+  await white.click();
+  await white.click();
+  await white.click();
+  await picker.locator('.sl-options label:has(input[value="puer"])').click();
+  await picker.locator('label:has(input[value="both"])').click();
+  await waitGoal('pd_navigation', navigationBefore + 7);
+  const stages = goal('pd_navigation').slice(navigationBefore).map(call => call[3]);
+  assert.deepEqual(stages.map(p => p.stage), ['open','open','add','remove','add','add','intent']);
+  assert.ok(stages.every(p => p.traffic_type === 'qa' && p.action === 'tea_picker'));
+  assert.equal(stages[2].tea_changed, 'yinzhen');
+  assert.equal(stages[3].tea_changed, 'yinzhen');
+  assert.equal(stages[3].tea_codes, 'white');
+  assert.equal(stages[5].tea_changed, 'puer');
+  const picked = 'puer.white.yinzhen';
+  const assertSelection = (params, intent) => {
+    assert.equal(params.tea_codes, picked);
+    assert.equal(params.tea_count, '2');
+    assert.equal(params.intent, intent);
+    assert.equal(params.traffic_type, 'qa');
+  };
+  assertSelection(stages.at(-1), 'both');
+  assert.equal(goal('pd_inquiry_click').length, pickerClicks);
+  assert.equal(goal('pd_inquiry_start').length, pickerStarts);
+  assert.equal(goal('pd_contact_click').length, pickerContacts);
+  const popup = page.waitForEvent('popup');
+  await picker.locator('[data-tea-action="telegram"]').click();
+  await (await popup).close();
+  await waitGoal('pd_contact_click', pickerContacts + 1);
+  assertSelection(goal('pd_contact_click').at(-1)[3], 'both');
+  assert.equal(goal('pd_contact_click').at(-1)[3].tea_action, 'telegram');
+  assert.equal(goal('pd_contact_click').at(-1)[3].channel, 'telegram');
+  await picker.locator('[data-tea-action="form"]').click();
+  await page.waitForURL('**/contact/**');
+  await waitGoal('pd_inquiry_click', pickerClicks + 1);
+  assertSelection(goal('pd_inquiry_click').at(-1)[3], 'both');
+  assert.equal(goal('pd_inquiry_click').at(-1)[3].tea_action, 'form');
+  await page.locator('select[name="intent"]').selectOption('quote');
+  await waitGoal('pd_inquiry_start', pickerStarts + 1);
+  assertSelection(goal('pd_inquiry_start').at(-1)[3], 'quote');
+  const pickerErrors = goal('pd_form_error').length;
+  await page.locator('#submit-btn').click();
+  await waitGoal('pd_form_error', pickerErrors + 1);
+  assertSelection(goal('pd_form_error').at(-1)[3], 'quote');
+  await page.locator('#clear-product').click();
+  await page.locator('#submit-btn').click();
+  await waitGoal('pd_form_error', pickerErrors + 2);
+  assert.equal(goal('pd_form_error').at(-1)[3].tea_codes, undefined);
+  assert.equal(goal('pd_form_error').at(-1)[3].tea_count, undefined);
+  checks.push('Picker opens, edits, white subtypes and intent changes are distinct from actual catalogue, Telegram and inquiry clicks; QA and the current selection survive form entry and clear with the tea');
+
   for (const c of calls.filter(x => x[1] === 'reachGoal')) {
     const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(c[2]) || (c[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(c[3].error_type));
     const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type','items','entry','intent','trade','selection','material', ...(receiptEligible ? ['request_ref'] : []), ...(['pd_inquiry_success','pd_sample_success'].includes(c[2]) ? ['delivery_state'] : [])];
     if (['pd_inquiry_success','pd_sample_success'].includes(c[2])) assert.ok(['accepted','delivered'].includes(c[3].delivery_state));
+    if (['pd_navigation','pd_inquiry_click','pd_contact_click','pd_inquiry_start','pd_form_error','pd_inquiry_success','pd_sample_success','pd_sample_select'].includes(c[2])) allowed.push('tea_codes','tea_count');
+    if (['pd_navigation','pd_inquiry_click','pd_contact_click'].includes(c[2])) allowed.push('tea_action');
+    if (c[2] === 'pd_navigation' && c[3].action === 'tea_picker') allowed.push('stage','tea_changed');
+    if (c[3].tea_action !== undefined) assert.ok(['form','telegram','catalog','quote','chat'].includes(c[3].tea_action));
+    if (c[3].tea_count !== undefined || c[3].tea_codes !== undefined) {
+      const codes = c[3].tea_codes?.split('.') ?? [];
+      assert.deepEqual(codes, teaTokens.filter(code => codes.includes(code)));
+      assert.equal(c[3].tea_count, String(teaTokens.slice(0,6).filter(code => codes.includes(code)).length));
+    }
     assert.ok(Object.keys(c[3]).every(k => allowed.includes(k)));
     if (c[3].request_ref !== undefined) assert.match(c[3].request_ref, requestReferencePattern);
     assert.doesNotMatch(JSON.stringify(c), /MASK_TEST|mask-test|@example|\+7 000|\?/);
@@ -634,6 +742,15 @@ try {
   for (const call of calls.filter(c => c[1] !== 'reachGoal')) assert.ok(!JSON.stringify(call).includes('request_ref'), 'Pageviews and configuration do not identify form requests');
   for (const call of calls) assert.doesNotMatch(JSON.stringify(call), /MASK_TEST|mask-test|@example|\+7 000/);
   for (const event of goal('pd_navigation')) {
+    if (event[3].action === 'tea_picker') {
+      assert.equal(event[3].page, '/');
+      assert.equal(event[3].placement, 'supply_options');
+      assert.equal(event[3].target_path, undefined);
+      assert.ok(['open','add','remove','intent'].includes(event[3].stage));
+      assert.ok(['quote','sample','both'].includes(event[3].intent));
+      if (event[3].tea_changed !== undefined) assert.ok(teaTokens.includes(event[3].tea_changed));
+      continue;
+    }
     assert.ok(['category','service','product','related_article'].includes(event[3].action));
     assert.ok(['header','footer','category_nav','supply_options','product_grid','article_body','related_articles','content'].includes(event[3].placement));
     assert.match(event[3].target_path, /^\/(?:catalog(?:\/[a-z0-9/-]+)?|private-label|blog\/[a-z0-9-]+)\/$/);

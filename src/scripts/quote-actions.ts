@@ -24,6 +24,13 @@ function render() {
     // On a specific product, the header always refers to that product. Its
     // full quote list stays available separately below the product actions.
     if (link.dataset.product || ['/contact/', '/sample/'].includes(location.pathname)) return;
+    if (link.dataset.quoteNav === '#sl-source' && !selected.length) {
+      if (link.getAttribute('href') !== '#sl-source') {
+        link.setAttribute('href', '#sl-source');
+        link.textContent = 'Связаться';
+      }
+      return;
+    }
     link.setAttribute('href', selected.length ? target.replace('entry=catalog', 'entry=header') : link.dataset.quoteNav!);
     link.textContent = selected.length ? 'Заявка · ' + selected.length : 'Запросить цену';
   });
