@@ -1,4 +1,5 @@
 ---
+import { maxContact } from '../data/contact-links';
 import { ClientRouter } from "astro:transitions";
 import Nav from "./Nav.astro";
 import Footer from "./Footer.astro";
@@ -45,6 +46,7 @@ const organizationSchema = {
     "@type": "ContactPoint",
     telephone: "+86-13728005309",
     contactType: "sales",
+    url: maxContact,
     availableLanguage: ["Russian", "English", "Chinese"],
   },
   sameAs: ["https://puerhdirect.com/", "https://t.me/sqvivi777"],

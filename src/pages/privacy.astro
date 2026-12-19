@@ -1,4 +1,5 @@
 ---
+import { maxContact } from '../data/contact-links';
 import Layout from "../components/Layout.astro";
 import CoverHero from "../components/CoverHero.astro";
 ---
@@ -61,7 +62,7 @@ import CoverHero from "../components/CoverHero.astro";
           <p class="leading-relaxed">Для защиты от повторных отправок и спама сайт временно обрабатывает технические данные, включая время заполнения формы и IP-адрес. Cloudflare и почтовая служба могут обрабатывать данные в разных странах.</p>
           <p class="leading-relaxed">Яндекс.Метрика помогает нам оценивать посещаемость. На сайте включены карты кликов и Вебвизор. Для полей формы и текста запроса настроена маскировка. В собственные события аналитики мы не включаем имя, телефон, email, адрес доставки, текст запроса или поисковую фразу.</p>
           <p class="leading-relaxed">Мы учитываем просмотры, глубину чтения, действия с каталогом, выбор образцов, переходы к связи и результат отправки. Вместе с адресом страницы в статистику могут попасть согласованные метки ссылок из VK, Telegram и PDF-каталога. Случайный номер запроса помогает сопоставить результат отправки с письмом. Принятие запроса сервисом само по себе не подтверждает доставку письма.</p>
-          <p class="leading-relaxed">По ссылке в Telegram может открыться черновик с названиями выбранных товаров и целью запроса. Проверьте текст перед отправкой. В мессенджерах действуют правила соответствующих сервисов.</p>
+          <p class="leading-relaxed">По ссылке в Telegram может открыться черновик с названиями выбранных товаров и целью запроса. Проверьте текст перед отправкой. Ссылка на MAX открывает профиль. Текст заявки в ссылку не добавляется. В мессенджерах действуют правила соответствующих сервисов.</p>
         </div>
 
         <div>
@@ -84,7 +85,7 @@ import CoverHero from "../components/CoverHero.astro";
           <h2 class="text-xl font-bold text-ink mb-3">
             <span>7. Ваши права</span>
           </h2>
-          <p class="leading-relaxed">Вы имеете право запросить информацию о хранящихся у нас персональных данных, потребовать их уточнения, блокировки или удаления. Для этого свяжитесь с нами по email: <!--email_off--><a class="underline" href="mailto:wholesale@puerhdirect.ru">wholesale@puerhdirect.ru</a><!--/email_off--> или через <a class="underline" href="https://t.me/sqvivi777">Telegram @sqvivi777</a>.</p>
+          <p class="leading-relaxed">Вы имеете право запросить информацию о хранящихся у нас персональных данных, потребовать их уточнения, блокировки или удаления. Для этого свяжитесь с нами по email: <!--email_off--><a class="underline" href="mailto:wholesale@puerhdirect.ru">wholesale@puerhdirect.ru</a><!--/email_off-->, через <a class="underline" href={maxContact} rel="noreferrer">MAX</a> или <a class="underline" href="https://t.me/sqvivi777">Telegram @sqvivi777</a>.</p>
         </div>
 
         <div>
@@ -97,7 +98,7 @@ import CoverHero from "../components/CoverHero.astro";
         <p class="text-sm"><a class="underline" href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Политика конфиденциальности Cloudflare ↗</a><br /><a class="underline" href="https://yandex.ru/support/metrica/ru/general/cookie-usage" target="_blank" rel="noopener noreferrer">Cookie Яндекс.Метрики ↗</a></p>
         <div class="pt-4 text-sm text-gray-400">
           <p>Последнее обновление: 14 декабря 2026 г.</p>
-          <!--email_off--><p class="mt-2">По вопросам: wholesale@puerhdirect.ru | Telegram: @sqvivi777</p><!--/email_off-->
+          <!--email_off--><p class="mt-2">По вопросам: wholesale@puerhdirect.ru | Telegram: @sqvivi777 | <a class="underline" href={maxContact} rel="noreferrer">MAX</a></p><!--/email_off-->
         </div>
 
       </article>

@@ -20,8 +20,8 @@
 .product-character .product-occasion { color: #d5b99a; font-size: .8rem; margin-top: 10px; }
 .tea-tasting-notes { display: flex; flex-wrap: wrap; gap: 8px; }
 .tea-tasting-notes li { color: #e1c4a3; border: 1px solid #5e4834; background: #231e18; padding: 6px 10px; font-size: .75rem; line-height: 1.5; }
-.product-direct-chat { color: #e8ad73; display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: .8rem; line-height: 1.5; }
-.product-direct-chat:hover { text-decoration: underline; text-underline-offset: 4px; }
+.product-direct-chat, .product-max { color: #e8ad73; display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: .8rem; line-height: 1.5; }
+.product-direct-chat:hover, .product-max:hover { text-decoration: underline; text-underline-offset: 4px; }
 .catalog-search-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 [data-toggle-filters] { display: none; color: #e8ad73; font-size: .75rem; cursor: pointer; min-height: 44px; }
 .catalog-controls > [hidden] { display: none; }

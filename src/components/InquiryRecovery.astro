@@ -1,3 +1,6 @@
+---
+import { maxContact } from '../data/contact-links';
+---
 <div class="recovery ym-hide-content">
   <div data-recovery-copy hidden>
     <button type="button" data-copy-inquiry>Скопировать запрос</button>
@@ -12,6 +15,7 @@
   </div>
   <p class="channels">
     <a class="inquiry-chat" href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer">Написать в Telegram ↗</a>
+    <a class="recovery-max" href={maxContact} target="_blank" rel="noopener noreferrer">Написать в MAX ↗</a>
   </p>
 </div>
 <style>
@@ -19,6 +23,7 @@
   .recovery [hidden] { display: none; }
   .recovery :is(button,a) { max-width: 100%; overflow-wrap: anywhere; }
   .recovery button, .recovery a { display: inline-flex; align-items: center; min-height: 44px; padding: .55rem .85rem; border: 1px solid currentColor; border-radius: .65rem; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
+  .channels { display: flex; flex-wrap: wrap; gap: .5rem; }
   .recovery button { margin: .4rem .4rem .4rem 0; }
   .recovery [data-copy-inquiry] { background: #eac69b; color: #231d15; border-color: transparent; }
   .recovery button:focus-visible, .recovery a:focus-visible { outline: 2px solid #eac69b; outline-offset: 3px; }

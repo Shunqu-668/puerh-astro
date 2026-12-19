@@ -1,4 +1,5 @@
 ---
+import { maxContact } from '../data/contact-links';
 import Layout from "../components/Layout.astro";
 import CoverHero from "../components/CoverHero.astro";
 import Picture from "../components/Picture.astro";
@@ -78,7 +79,7 @@ const sampleProducts = products;
             ))}
           </div>
           <button type="button" id="sample-show-more" class="sample-show-more" hidden>Показать ещё</button>
-          <noscript><p class="sample-note">Для заявки нужен JavaScript. <a href="https://t.me/sqvivi777">Напишите нам в Telegram</a>.</p></noscript>
+          <noscript><p class="sample-note">Для заявки нужен JavaScript. Напишите нам в <a href={maxContact} rel="noreferrer">MAX</a> или <a href="https://t.me/sqvivi777">Telegram</a>.</p></noscript>
         </div>
 
         <!-- Step 2: Contact Info -->
@@ -143,11 +144,11 @@ const sampleProducts = products;
 
         <div id="form-error" role="alert" tabindex="-1" class="ym-hide-content hidden text-center p-6 bg-error-wash rounded-xl border border-error/40">
           <p class="text-error font-semibold" data-failure-state>Подтверждение не пришло.</p>
-          <p>Напишите нам на <!--email_off--><a href="mailto:info@puerhdirect.ru" class="underline">info@puerhdirect.ru</a><!--/email_off--> или в Telegram. Если у вас есть номер запроса, укажите его в сообщении.</p>
+          <p>Напишите нам на <!--email_off--><a href="mailto:info@puerhdirect.ru" class="underline">info@puerhdirect.ru</a><!--/email_off-->, в MAX или Telegram. Если у вас есть номер запроса, укажите его в сообщении.</p>
           <InquiryReceipt />
           <InquiryRecovery />
         </div>
-        <p data-loading-note class="sample-note">Если кнопка недоступна, напишите нам в Telegram. Для формы нужен JavaScript.</p>
+        <p data-loading-note class="sample-note">Если кнопка недоступна, напишите нам в MAX или Telegram. Для формы нужен JavaScript.</p>
         <InquiryDraft />
         </div>
         </div>

@@ -1,4 +1,5 @@
 ---
+import { maxContact } from '../data/contact-links';
 import BrandLogo from './BrandLogo.astro';
 const sku = Astro.url.pathname.match(/^\/catalog\/product\/([a-z0-9-]+)\/$/)?.[1];
 const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=footer' : '';
@@ -30,6 +31,7 @@ const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=footer' : 
         <p class="text-xs uppercase tracking-widest text-acid font-bold mb-5">Обсудить закупку</p>
         <ul class="space-y-3 text-sm text-soft">
           <li><a href="https://t.me/sqvivi777" class="text-flame font-bold" target="_blank" rel="noopener noreferrer">Telegram ↗ @sqvivi777</a></li>
+          <li><a href={maxContact} target="_blank" rel="noopener noreferrer">MAX ↗</a></li>
           <li><a href="https://wa.me/8613728005309" target="_blank" rel="noopener noreferrer">WhatsApp ↗ +86-13728005309</a></li>
           <li><a href="https://vk.ru/im/convo/-242419151" target="_blank" rel="noopener noreferrer">Сообщения ВКонтакте ↗</a></li>
           <li>WeChat · puerhdirect</li>

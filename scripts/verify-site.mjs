@@ -680,6 +680,18 @@ try {
   await (await contactPopup).close();
   assert.equal(goals.filter(g => g[2] === 'pd_contact_click').length, beforeContact + 1, 'One contact event for one channel click');
   assert.equal(goals.at(-1)[3].channel, 'telegram');
+
+  const maxAnchor = page.locator('footer a[href^="https://max.ru/u/"]');
+  const maxTarget = await maxAnchor.getAttribute('href');
+  assert.match(maxTarget, /^https:\/\/max\.ru\/u\/[A-Za-z0-9_-]+$/);
+  assert.equal(await maxAnchor.getAttribute('rel'), 'noopener noreferrer');
+  const openMax = page.waitForEvent('popup');
+  await maxAnchor.click();
+  await (await openMax).close();
+  assert.equal(goals.filter(g => g[2] === 'pd_contact_click').length, beforeContact + 2);
+  assert.equal(goals.at(-1)[3].channel, 'max');
+  assert.ok(!JSON.stringify(goals.at(-1)).includes(maxTarget.split('/').at(-1)));
+  checks.push('Verified MAX profile link with one channel-only event, no personal link in analytics');
   const expectedGoals = ['pd_inquiry_click','pd_sample_select','pd_inquiry_start','pd_inquiry_success','pd_sample_success','pd_contact_click','pd_article_read','pd_product_view','pd_form_error','pd_navigation','pd_catalog_filter'];
   const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type','material','entry','intent','trade','items'];
   const specificGoalKeys = {

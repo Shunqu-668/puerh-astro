@@ -86,7 +86,7 @@ export function setupRecovery(form: HTMLFormElement, kind: Kind, panel: HTMLElem
         try {
           await navigator.clipboard.writeText(value);
           if (version !== generation) return;
-          note.textContent = 'Запрос скопирован. Вставьте его в письмо или в Telegram.';
+          note.textContent = 'Запрос скопирован. Вставьте его в письмо, MAX или Telegram.';
           text.value = '';
           text.hidden = true;
         } catch {
