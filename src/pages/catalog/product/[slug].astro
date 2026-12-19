@@ -1,5 +1,5 @@
 ---
-import { maxContact } from '../../../data/contact-links';
+import ContactChannels from '../../../components/ContactChannels.astro';
 import Layout from "../../../components/Layout.astro";
 import CTAButton from "../../../components/CTAButton.astro";
 import ProductImage from "../../../components/ProductImage.astro";
@@ -126,10 +126,7 @@ const productSchema = {
             </div>
             <QuoteToggle sku={p.slug} name={p.nameRu} />
             <p class="purchase-followup">Сравниваете несколько чаёв? Добавьте их в одну заявку. Количество можно уточнить позже.</p>
-            <div class="flex flex-wrap items-center gap-x-5">
-              <a class="product-direct-chat" href={telegramHref} target="_blank" rel="noopener noreferrer">Спросить в Telegram ↗</a>
-              <a class="product-max" href={maxContact} target="_blank" rel="noopener noreferrer">Спросить в MAX ↗</a>
-            </div>
+            <ContactChannels mode="product" telegramHref={telegramHref} />
           </div>
           <dl class="grid grid-cols-2 gap-5 border-t border-line pt-5 text-sm">
             <div><dt class="text-muted mb-2">Образцы</dt><dd class="text-ink font-bold">Платные</dd></div>

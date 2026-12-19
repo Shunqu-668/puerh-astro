@@ -1,5 +1,5 @@
 ---
-import { maxContact } from '../data/contact-links';
+import ContactChannels from './ContactChannels.astro';
 ---
 <div class="recovery ym-hide-content">
   <div data-recovery-copy hidden>
@@ -13,20 +13,16 @@ import { maxContact } from '../data/contact-links';
     <button type="button" data-unlock>Запрос не дошёл. Вернуться к форме</button>
     <button type="button" data-new-request>У меня другой запрос</button>
   </div>
-  <p class="channels">
-    <a class="inquiry-chat" href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer">Написать в Telegram ↗</a>
-    <a class="recovery-max" href={maxContact} target="_blank" rel="noopener noreferrer">Написать в MAX ↗</a>
-  </p>
+  <ContactChannels mode="recovery" />
 </div>
 <style>
   .recovery { margin-top: .8rem; font-size: .9rem; line-height: 1.5; color: var(--color-ink, #f5f1e9); overflow-wrap: anywhere; text-align: left; }
   .recovery [hidden] { display: none; }
   .recovery :is(button,a) { max-width: 100%; overflow-wrap: anywhere; }
   .recovery button, .recovery a { display: inline-flex; align-items: center; min-height: 44px; padding: .55rem .85rem; border: 1px solid currentColor; border-radius: .65rem; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
-  .channels { display: flex; flex-wrap: wrap; gap: .5rem; }
   .recovery button { margin: .4rem .4rem .4rem 0; }
   .recovery [data-copy-inquiry] { background: #eac69b; color: #231d15; border-color: transparent; }
   .recovery button:focus-visible, .recovery a:focus-visible { outline: 2px solid #eac69b; outline-offset: 3px; }
   .recovery textarea { width: 100%; max-width: 100%; color: inherit; background: #171612; border: 1px solid currentColor; border-radius: .5rem; margin-top: .4rem; padding: .6rem; font-size: 1rem; }
-  .recovery [data-unconfirmed], .channels { margin-top: .8rem; }
+  .recovery [data-unconfirmed] { margin-top: .8rem; }
 </style>

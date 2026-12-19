@@ -6,7 +6,7 @@ import { isRequestReference } from './request-reference';
 export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error', 'pd_navigation', 'pd_catalog_filter'] as const;
 type Goal = typeof goalNames[number];
 export type FormError = 'validation' | 'selection' | 'server' | 'response' | 'network' | 'timeout';
-type Context = { selection?: 'preset' | 'manual';  form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'max' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string; deliveryState?: 'accepted' | 'delivered' };
+type Context = { selection?: 'preset' | 'manual';  form?: 'contact' | 'sample'; destination?: 'contact' | 'sample'; channel?: 'telegram' | 'max' | 'wechat' | 'whatsapp' | 'vk' | 'email' | 'phone'; sku?: string; depth?: 25 | 50 | 75 | 100; error?: FormError; action?: NavigationAction; placement?: NavigationPlacement; target?: string; catalogFilter?: CatalogFilterState; requestRef?: string; deliveryState?: 'accepted' | 'delivered' };
 type MetricsWindow = Window & { ym?: (...args: unknown[]) => void };
 export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEntry | null | undefined = currentPurchaseSource()) {
   if (!['puerhdirect.ru', 'www.puerhdirect.ru'].includes(location.hostname)) return;
@@ -26,7 +26,7 @@ export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEnt
   }
   if (context.form && ['contact', 'sample'].includes(context.form)) params.form = context.form;
   if (context.destination && ['contact', 'sample'].includes(context.destination)) params.destination = context.destination;
-  if (context.channel && ['telegram', 'max', 'whatsapp', 'vk', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
+  if (context.channel && ['telegram', 'max', 'wechat', 'whatsapp', 'vk', 'email', 'phone'].includes(context.channel)) params.channel = context.channel;
   if (context.sku && measuredProductSlugs.has(context.sku)) params.sku = context.sku;
   if (context.depth && [25, 50, 75, 100].includes(context.depth)) params.depth_percent = String(context.depth);
   if (context.error && ['validation', 'selection', 'server', 'response', 'network', 'timeout'].includes(context.error)) params.error_type = context.error;

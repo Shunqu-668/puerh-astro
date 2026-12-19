@@ -35,7 +35,11 @@ for (const file of pages) {
   if (!title || (title.match(/PUERH DIRECT/g) || []).length !== 1) failures.push(name + ': title');
   if ((html.match(/<h1[\s>]/g) || []).length !== 1) failures.push(name + ': h1');
   if (!html.includes('rel="canonical"')) failures.push(name + ': canonical');
-  assert.ok(html.includes('<!--email_off--><a href="mailto:wholesale@puerhdirect.ru">wholesale@puerhdirect.ru</a><!--/email_off-->'), name + ': preserve public email through Cloudflare and soft navigation');
+  const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i)?.[1] || '';
+  assert.match(footer, /<!--email_off-->\s*<a\b[^>]*href="mailto:wholesale@puerhdirect\.ru"[^>]*>[^]*?Почта[^]*?<\/a>\s*<!--\/email_off-->/, name + ': preserve protected footer email action');
+  const visible = html.replace(/<(script|style)\b[^>]*>[^]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
+  assert.doesNotMatch(visible, /@?sqvivi777|137[-\s]*2800[-\s]*5309|WeChat\s*[·:]\s*puerhdirect|vk\.ru\/(?:id|im\/convo)|max\.ru\/u\//i, name + ': no visible messenger accounts or phone');
+  assert.ok(footer.includes('data-copy-wechat'), name + ': WeChat action available');
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   if (new Set(ids).size !== ids.length) failures.push(name + ': duplicate element IDs');
   if (/MOQ\s*:?\s*20\s*(?:kg|кг)|Бесплатная доставка образцов|Wholesale from 10 pcs/i.test(html)) failures.push(name + ': obsolete terms');
@@ -674,6 +678,13 @@ try {
   assert.ok(goals.some(g => g[2] === 'pd_sample_select' && g[3].selection === 'manual'));
   assert.ok(goals.some(g => g[2] === 'pd_sample_select' && g[3].selection === 'preset' && g[3].sku === 'other-tea-gaba-gabachagao'));
   assert.ok(goals.some(g => g[2] === 'pd_inquiry_click'), 'Consultation entry is measured');
+  const contacts = page.locator('footer [data-contacts="footer"]');
+  assert.equal(await contacts.locator('a,button').count(), 6);
+  assert.doesNotMatch(await contacts.innerText(), /@|\d{5}|puerhdirect|https?:/i);
+  const wa = new URL(await contacts.locator('a[href^="https://wa.me/"]').getAttribute('href'));
+  assert.equal(wa.pathname, '/8613728005309');
+  assert.equal(await contacts.locator('a[href^="mailto:"]').count(), 1);
+  assert.equal(await contacts.locator('a[href^="https://vk.ru/im/"]').count(), 1);
   const beforeContact = goals.filter(g => g[2] === 'pd_contact_click').length;
   const contactPopup = page.waitForEvent('popup');
   await page.locator('footer a[href^="https://t.me/"]').first().click();
@@ -692,6 +703,17 @@ try {
   assert.equal(goals.at(-1)[3].channel, 'max');
   assert.ok(!JSON.stringify(goals.at(-1)).includes(maxTarget.split('/').at(-1)));
   checks.push('Verified MAX profile link with one channel-only event, no personal link in analytics');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true, value: { writeText: async value => { window.wechatCopyQA = value; } }
+  }));
+  await contacts.locator('[data-copy-wechat]').click();
+  await page.waitForFunction(() => window.wechatCopyQA === 'puerhdirect');
+  await page.evaluate(() => Reflect.deleteProperty(navigator, 'clipboard'));
+  assert.equal(goals.filter(g => g[2] === 'pd_contact_click').length, beforeContact + 3);
+  assert.equal(goals.at(-1)[3].channel, 'wechat');
+  assert.doesNotMatch(JSON.stringify(goals.at(-1)[3]), /puerhdirect|sqvivi|13728005309/i);
+  assert.doesNotMatch(await contacts.innerText(), /@|\d{5}|puerhdirect|https?:/i);
+  checks.push('Six name-only contact actions with isolated WeChat copy and channel-only analytics');
   const expectedGoals = ['pd_inquiry_click','pd_sample_select','pd_inquiry_start','pd_inquiry_success','pd_sample_success','pd_contact_click','pd_article_read','pd_product_view','pd_form_error','pd_navigation','pd_catalog_filter'];
   const sharedGoalKeys = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','traffic_type','material','entry','intent','trade','items'];
   const specificGoalKeys = {

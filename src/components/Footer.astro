@@ -1,12 +1,12 @@
 ---
-import { maxContact } from '../data/contact-links';
+import ContactChannels from './ContactChannels.astro';
 import BrandLogo from './BrandLogo.astro';
 const sku = Astro.url.pathname.match(/^\/catalog\/product\/([a-z0-9-]+)\/$/)?.[1];
 const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=footer' : '';
 ---
 <footer class="site-footer bg-surface border-t border-line text-ink">
   <div class="shell py-10 md:py-12">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-9">
+    <div class="footer-columns">
       <div>
         <a href="/" class="inline-block mb-5" aria-label="PUERH DIRECT — Главная"><BrandLogo variant="footer" /></a>
 
@@ -29,14 +29,7 @@ const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=footer' : 
       </div>
       <div>
         <p class="text-xs uppercase tracking-widest text-acid font-bold mb-5">Обсудить закупку</p>
-        <ul class="space-y-3 text-sm text-soft">
-          <li><a href="https://t.me/sqvivi777" class="text-flame font-bold" target="_blank" rel="noopener noreferrer">Telegram ↗ @sqvivi777</a></li>
-          <li><a href={maxContact} target="_blank" rel="noopener noreferrer">MAX ↗</a></li>
-          <li><a href="https://wa.me/8613728005309" target="_blank" rel="noopener noreferrer">WhatsApp ↗ +86-13728005309</a></li>
-          <li><a href="https://vk.ru/im/convo/-242419151" target="_blank" rel="noopener noreferrer">Сообщения ВКонтакте ↗</a></li>
-          <li>WeChat · puerhdirect</li>
-          <li><!--email_off--><a href="mailto:wholesale@puerhdirect.ru">wholesale@puerhdirect.ru</a><!--/email_off--></li>
-        </ul>
+        <ContactChannels />
       </div>
     </div>
     <div class="mt-9 pt-5 border-t border-line flex flex-wrap justify-between gap-3 text-xs text-muted">
@@ -45,3 +38,15 @@ const context = sku ? '?product=' + encodeURIComponent(sku) + '&entry=footer' : 
     </div>
   </div>
 </footer>
+
+<style>
+  .footer-columns { display:grid; gap:36px; }
+  .footer-columns > div { min-width:0; }
+  @media (min-width:768px) {
+    .footer-columns { grid-template-columns:minmax(0,.78fr) minmax(0,1.1fr) minmax(282px,1.16fr); gap:clamp(20px,3vw,44px); }
+  }
+  @media (min-width:768px) and (max-width:888px) {
+    .footer-columns { grid-template-columns:1fr 1fr; }
+    .footer-columns > div:first-child { grid-column:1 / -1; }
+  }
+</style>

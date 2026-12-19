@@ -1,5 +1,5 @@
 ---
-import { maxContact } from '../data/contact-links';
+import ContactChannels from '../components/ContactChannels.astro';
 import Layout from "../components/Layout.astro";
 import { products } from "../data/products";
 import { productInquiryLabel } from "../data/catalog-specs";
@@ -25,8 +25,7 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
         <h1>Что вы хотите заказать?</h1>
         <p class="contact-lead">Можно выбрать несколько чаёв из каталога или описать, что ищете. Чтобы подобрать посуду, пришлите ссылку или фото в MAX или Telegram. Для предварительного расчёта доставки хватит страны и города.</p>
         <p class="contact-note">Готовый чай можно заказать без фиксированного минимума. Для собственной упаковки отдельно согласуем тираж.</p>
-        <a class="contact-quick-chat" data-draft-link href="https://t.me/sqvivi777" target="_blank" rel="noopener noreferrer">Написать в Telegram ↗</a>
-        <a class="contact-quick-chat max-quick" href={maxContact} target="_blank" rel="noopener noreferrer">Написать в MAX ↗</a>
+        <ContactChannels mode="quick" />
       </div>
 
       <form id="inquiry-form" data-inquiry-form data-product-catalog={JSON.stringify(catalogue)} data-inquiry-topics={JSON.stringify(inquiryTopics)}
@@ -94,15 +93,8 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
 
       <aside class="contact-chat">
         <div class="contact-expectation"><h2>Что дальше?</h2><p>Проверим, какие чаи можно предложить в нужном вам количестве, и рассчитаем цену в согласованной валюте. Стоимость образцов, упаковки и доставки согласуем отдельно. <a href="/faq/#first-purchase" style="text-decoration:underline">Что проверить до оплаты →</a></p></div>
-        <h2>Выберите мессенджер</h2>
-        <a href="https://t.me/sqvivi777" data-draft-link target="_blank" rel="noopener noreferrer" class="contact-telegram">Написать в Telegram <span aria-hidden="true">↗</span></a>
-        <a class="contact-telegram contact-max" href={maxContact} target="_blank" rel="noopener noreferrer">Написать в MAX ↗</a>
-        <p>Telegram · @sqvivi777</p>
-        <div class="contact-other">
-          <a href="https://vk.ru/im/convo/-242419151" target="_blank" rel="noopener noreferrer">Сообщения сообщества VK ↗</a>
-          <a href="https://wa.me/8613728005309" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
-          <span>WeChat: puerhdirect</span>
-        </div>
+        <h2 id="messengers">Связаться напрямую</h2>
+        <ContactChannels mode="contact" />
       </aside>
     </div>
   </section>
@@ -123,8 +115,6 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
   .contact-expectation { border-left: 2px solid #74543a; padding-left: 16px; margin-bottom: 28px; max-width: 350px; }
   .contact-expectation h2 { font-size: .85rem; color: #e8ad73; font-weight: 600; margin-bottom: 8px; }
   .contact-expectation p { font-size: .8rem; color: #afb4bd; line-height: 1.7; }
-  .max-quick { margin-inline-start: 14px; }
-  .contact-quick-chat { display: inline-flex; align-items: center; min-height: 44px; color: #e8ad73; font-size: .85rem; text-decoration: underline; text-underline-offset: 4px; margin-top: 8px; }
   .contact-form { grid-area: form; padding: 32px; margin-top: 36px; border: 1px solid #34373c; border-radius: 8px; background: #191b1e; display: flex; flex-direction: column; gap: 22px; min-width: 0; scroll-margin-top: 90px; }
   .form-label { margin-bottom: 10px; }
   .form-label span { display: inline-block; font-size: .75rem; margin-left: 5px; }
@@ -140,12 +130,6 @@ const catalogue = products.map(product => ({ slug: product.slug, name: productIn
   .contact-privacy a { text-decoration: underline; text-underline-offset: 3px; }
   .contact-chat { grid-area: chat; border-top: 1px solid #34373c; padding-top: 24px; }
   .contact-chat h2 { font-size: 1rem; font-weight: 600; margin-bottom: 14px; }
-  .contact-telegram { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid #61666e; border-radius: 4px; font-size: .85rem; min-height: 48px; }
-  .contact-max { margin-top: 8px; }
-  .contact-telegram:hover { border-color: #e8ad73; background: #191b1e; }
-  .contact-chat > p { color: #afb4bd; font-size: .75rem; margin-top: 10px; }
-  .contact-other { display: flex; flex-wrap: wrap; gap: 12px 22px; font-size: .75rem; color: #afb4bd; margin-top: 24px; }
-  .contact-other a { text-decoration: underline; text-underline-offset: 4px; }
   .selected-product { border-bottom: 1px solid #34373c; padding-bottom: 18px; gap: 8px; align-items: start; }
   .selected-product:not(.hidden) { display: flex; }
   .selected-product > div { flex: 1; min-width: 0; }
