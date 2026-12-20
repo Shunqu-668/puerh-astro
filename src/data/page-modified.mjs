@@ -1,6 +1,7 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/blog/smola-shu-i-shen-puera-kak-proverit-sostav/": "2026-12-20",
   "/catalog/product/2023-ripe-puerh-brick-jinzhenbailian-xinwen/": "2026-12-14",
   "/blog/zelenyy-chay-optom-razmer-paketa/": "2026-12-14",
   "/blog/listovoy-chay-dlya-chaynoy-filtr/": "2026-12-14",
@@ -9,7 +10,7 @@ export const pageModifiedAt = {
   "/blog/paket-dlya-chaya-proverit-vmestimost-do-pechati/": "2026-12-11",
   "/blog/te-guan-in-optom-s-cherenkami-ili-bez/": "2026-12-14",
   "/blog/lapsang-sushong-optom-kopchenyy-ili-net/": "2026-12-09",
-  "/blog/cha-gao-dlya-chaynoy-odna-podacha/": "2026-12-14",
+  "/blog/cha-gao-dlya-chaynoy-odna-podacha/": "2026-12-20",
   "/catalog/gaba-tea/": "2026-12-14",
   "/catalog/product/2006-ripe-puerh-brick-puerzicha/": "2026-12-07",
   "/catalog/product/other-tea-gaba-jiayewulong/": "2026-12-07",
@@ -32,7 +33,7 @@ export const pageModifiedAt = {
   "/blog/lao-cha-tou-rossypyu-ili-v-kirpiche/": "2026-12-16",
   "/blog/dostavka-chaya-iz-kitaya-kak-proverit-raschetnyy-ves/": "2026-12-15",
   "/blog/chay-iz-kitaya-predelnaya-stoimost-dostavki/": "2026-12-19",
-  "/blog/": "2026-12-19",
+  "/blog/": "2026-12-20",
   "/blog/priemka-kitayskogo-chaya-upakovka-povrezhdeniya/": "2026-12-14",
   "/blog/chay-so-sklada-v-rossii-ili-iz-kitaya/": "2026-12-19",
   "/blog/belyy-chay-optom-god-syrya-data-pressovki/": "2026-11-27",
