@@ -1,5 +1,5 @@
 import type { PurchaseSource } from './article-source';
-import { quoteEntries, quoteTrades, quoteIntents, deliveryChoices } from './quote-data';
+import { quoteEntries, quoteTrades, quoteIntents, personalIntents, deliveryChoices } from './quote-data';
 
 /** Send only the public form contract. The mail handler owns all delivery settings. */
 export function inquiryPayload(form: HTMLFormElement, elapsedMs: number, article?: PurchaseSource, material?: string): FormData {
@@ -20,7 +20,7 @@ export function inquiryPayload(form: HTMLFormElement, elapsedMs: number, article
     if (typeof value === 'string' && Object.hasOwn(values, value)) body.set(label, values[value]);
   };
   choice('trade', 'Order type', quoteTrades);
-  choice('intent', 'Quote for', quoteIntents);
+  choice('intent', 'Quote for', source.get('trade') === 'personal' ? personalIntents : quoteIntents);
   choice('delivery', 'Delivery', deliveryChoices);
   copy('name', 'Name');
   copy('contact', 'Phone');

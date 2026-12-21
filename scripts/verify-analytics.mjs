@@ -722,6 +722,44 @@ try {
   assert.equal(goal('pd_form_error').at(-1)[3].tea_count, undefined);
   checks.push('Picker opens, edits, white subtypes and intent changes are distinct from actual catalogue, Telegram and inquiry clicks; QA and the current selection survive form entry and clear with the tea');
 
+  await page.goto('https://puerhdirect.ru/contact/?topic=gaba-tea&trade=personal&entry=catalog#inquiry-form');
+  await page.locator('#selected-product:not(.hidden)').waitFor();
+  assert.equal(await page.locator('[name=trade]').inputValue(),'personal');
+  assert.equal(await page.locator('select[name=intent] option:checked').innerText(),'Цена для себя');
+  const retailText = new URL(await page.locator('[data-draft-link]').first().getAttribute('href')).searchParams.get('text');
+  assert.match(retailText,/для себя/);
+  assert.doesNotMatch(retailText,/оптов/i);
+  await page.locator('[name=trade]').selectOption('wholesale');
+  assert.equal(await page.locator('select[name=intent] option:checked').innerText(),'Оптовая цена');
+  checks.push('Personal tea route is distinct from wholesale, including the editable Telegram draft');
+  // New home paths, through the same intercepted context as other inquiry tests.
+  const needs = ['price-list','by-taste','repeat-order'];
+  assert.deepEqual(teaLinkParameters({teaAction:'form',buyerNeed:'MASK_TEST_UNKNOWN_20261021'}),{tea_action:'form'});
+  for (const [i,need] of needs.entries()) {
+    const wide = i === 2;
+    await page.setViewportSize({width:wide?1350:390,height:wide?920:844});
+    await page.goto('https://puerhdirect.ru/');
+    const target = page.locator('.sl-needs a[data-buyer-need="'+need+'"]');
+    await target.scrollIntoViewIfNeeded();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if (i!==1) {
+      await page.locator('#tea-range').screenshot({path:path.join(root,'artifacts',wide?'entry-large.png':'entry-small.png')});
+    }
+    const linkCount=goal('pd_inquiry_click').length, startCount=goal('pd_inquiry_start').length;
+    await target.click();
+    await waitGoal('pd_inquiry_click', linkCount+1);
+    assert.equal(goal('pd_inquiry_click').at(-1)[3].buyer_need,need);
+    await page.locator('#selected-product:not(.hidden)').waitFor();
+    assert.equal(await page.locator('select[name=intent]').inputValue(), i===2?'quote':'both');
+    assert.ok((await page.locator('[name=inquiry_topic]').inputValue()).length>6);
+    assert.equal(await page.locator('#contact-message').inputValue(),'');
+    await page.locator('#contact-message').fill('MASK_TEST_UNKNOWN_20261021');
+    await waitGoal('pd_inquiry_start',startCount+1);
+    assert.equal(goal('pd_inquiry_start').at(-1)[3].buyer_need,need);
+    await page.locator('#clear-product').click();
+    assert.equal(await page.locator('#inquiry-form').getAttribute('data-buyer-need'),'');
+  }
+  checks.push('Price list, taste and repeat-order paths at 390 and 1350. Only allowlisted intents, no message text. Dismiss resets context.');
   for (const c of calls.filter(x => x[1] === 'reachGoal')) {
     const receiptEligible = ['pd_inquiry_success','pd_sample_success'].includes(c[2]) || (c[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(c[3].error_type));
     const allowed = ['page','form','destination','channel','sku','depth_percent','error_type','article_slug','article_channel','article_placement','action','placement','target_path','target_sku','target_article','search_used','tea_type','shape','sort','result_count','filter_action','traffic_type','items','entry','intent','trade','selection','material', ...(receiptEligible ? ['request_ref'] : []), ...(['pd_inquiry_success','pd_sample_success'].includes(c[2]) ? ['delivery_state'] : [])];
@@ -729,6 +767,8 @@ try {
     if (['pd_navigation','pd_inquiry_click','pd_contact_click','pd_inquiry_start','pd_form_error','pd_inquiry_success','pd_sample_success','pd_sample_select'].includes(c[2])) allowed.push('tea_codes','tea_count');
     if (['pd_navigation','pd_inquiry_click','pd_contact_click'].includes(c[2])) allowed.push('tea_action');
     if (c[2] === 'pd_navigation' && c[3].action === 'tea_picker') allowed.push('stage','tea_changed');
+    if (['pd_inquiry_click','pd_inquiry_start','pd_contact_click','pd_inquiry_success','pd_sample_success','pd_form_error','pd_sample_select'].includes(c[2])) allowed.push('buyer_need');
+    if(c[3].buyer_need!==undefined) assert.ok(['price-list','by-taste','repeat-order','mixed-order','loose-puerh','gaba-tea','teaware','packaging','fangcun','private-label'].includes(c[3].buyer_need));
     if (c[3].tea_action !== undefined) assert.ok(['form','telegram','catalog','quote','chat'].includes(c[3].tea_action));
     if (c[3].tea_count !== undefined || c[3].tea_codes !== undefined) {
       const codes = c[3].tea_codes?.split('.') ?? [];

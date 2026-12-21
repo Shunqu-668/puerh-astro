@@ -18,8 +18,8 @@ const LIMITS = {
 };
 const CHOICES = {
   'Request entry': ['header','product','sticky','catalog','article','content','footer','service','direct'],
-  'Order type': ['Оптовая закупка', 'Под своей маркой'],
-  'Quote for': ['Оптовая цена','Платные образцы','Цена партии и образцы'],
+  'Order type': ['Оптовая закупка', 'Под своей маркой', 'Для себя'],
+  'Quote for': ['Оптовая цена','Платные образцы','Цена партии и образцы','Цена для себя','Цена и образцы'],
   Delivery: ['Прошу рассчитать доставку', 'Передать моему перевозчику'],
   Material: ['vk','vk_channel','catalog_pdf','telegram'],
   'Article channel': ['Сообщество VK','Канал VK'],
@@ -126,11 +126,14 @@ function validate(f, now) {
   if (f.email) check(validEmail(f.email));
   for (const [key, options] of Object.entries(CHOICES)) if (f[key]) check(options.includes(f[key]));
   check(f['Order type'] && f['Quote for']);
+  if (f['Quote for'] !== 'Платные образцы') {
+    check((f['Order type'] === 'Для себя') === ['Цена для себя','Цена и образцы'].includes(f['Quote for']));
+  }
   if (f.Article) check(/^https:\/\/puerhdirect\.ru\/blog\/[a-z0-9-]+\/$/.test(f.Article));
   if (f['Article channel']) check(f.Article);
   const samples = f.Page === SITE + '/sample/';
   if (samples) {
-    check(f['Request type'] === 'Запрос образцов' && f['Quote for'] !== 'Оптовая цена');
+    check(f['Request type'] === 'Запрос образцов' && !['Оптовая цена','Цена для себя'].includes(f['Quote for']));
     check(f['Selected samples'] && !f.SKU && !f.Product && !f['Items and quantities']);
     const lines = f['Selected samples'].split('\n');
     const codes = lines.map(line => line.split(' — ')[0]);

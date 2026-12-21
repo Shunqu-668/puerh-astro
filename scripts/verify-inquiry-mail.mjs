@@ -215,4 +215,10 @@ if(fs.existsSync('dist/contact/index.html')){
     assert.doesNotMatch(fs.readFileSync('dist/_astro/'+file,'utf8'),/web3forms|EMAIL_API_TOKEN|CF_ACCOUNT_ID|EMAIL_TO|\/email\/sending\/send/i);
   }
 }
+for (const what of ['Цена для себя','Платные образцы','Цена и образцы']) {
+  await call(handler(),{...contact,'Request reference':randomUUID(),'Order type':'Для себя','Quote for':what},200);
+  assert.match(sent.at(-1).text,/Для себя/);
+}
+await call(handler(),{...contact,'Request reference':randomUUID(),'Order type':'Для себя','Quote for':'Оптовая цена'},400);
+await call(handler(),{...contact,'Request reference':randomUUID(),'Quote for':'Цена для себя'},400);
 console.log(JSON.stringify({checked,disconnectLifetimeVerified:true,simulatedProviderCalls:sent.length,realEmailSends:0,customerDataUsed:false,passed:true}));

@@ -26,9 +26,15 @@ export function pickerParameters({ step, codes, intent, changed }: PickerState):
   return params;
 }
 
-export function teaLinkParameters({ teaAction, teaIntent, teaCodes }: DOMStringMap): Record<string, string> {
+// Fixed purchasing paths only. Never send product descriptions, postcode or user text.
+export function buyerNeedParameters(need?: string): Record<string, string> {
+  return need && ['price-list','by-taste','repeat-order','mixed-order','loose-puerh','gaba-tea','teaware','fangcun','packaging','private-label'].includes(need)
+    ? { buyer_need: need } : {};
+}
+
+export function teaLinkParameters({ teaAction, teaIntent, teaCodes, buyerNeed }: DOMStringMap): Record<string, string> {
   if (!teaAction || !['form', 'telegram', 'catalog', 'quote', 'chat'].includes(teaAction)) return {};
-  const params: Record<string, string> = { tea_action: teaAction };
+  const params: Record<string, string> = { tea_action: teaAction, ...buyerNeedParameters(buyerNeed) };
   if (teaIntent && intents.includes(teaIntent)) params.intent = teaIntent;
   else if (teaAction === 'quote') params.intent = 'quote';
   if (teaCodes !== undefined) Object.assign(params, teaSelectionParameters(teaCodes ? teaCodes.split('.') : []));

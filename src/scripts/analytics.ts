@@ -3,7 +3,7 @@ import { maxContact } from '../data/contact-links';
 import { activeArticle, currentPurchaseSource, sourceForBuyingLink, sourceParameters, type ArticleEntry } from './article-source';
 import { materialParameters, connectMaterials, skipMeasurement, qaParameters, measurementURL, measurementReferrer, measuredCategories, measuredServices, measuredProductSlugs, measuredArticleSlugs, navigationParameters, catalogFilterParameters, type NavigationAction, type NavigationPlacement, type CatalogFilterState, type CatalogFilterAction } from './measurement-context';
 import { isRequestReference } from './request-reference';
-import { pickerParameters, teaLinkParameters, teaSelectionParameters, type PickerState, type PickerStep } from './tea-measurement';
+import { buyerNeedParameters, pickerParameters, teaLinkParameters, teaSelectionParameters, type PickerState, type PickerStep } from './tea-measurement';
 export const goalNames = ['pd_inquiry_click', 'pd_sample_select', 'pd_inquiry_start', 'pd_inquiry_success', 'pd_sample_success', 'pd_contact_click', 'pd_article_read', 'pd_product_view', 'pd_form_error', 'pd_navigation', 'pd_catalog_filter'] as const;
 type Goal = typeof goalNames[number];
 export type FormError = 'validation' | 'selection' | 'server' | 'response' | 'network' | 'timeout';
@@ -31,12 +31,13 @@ export function trackGoal(goal: Goal, context: Context = {}, article: ArticleEnt
   const form = document.querySelector<HTMLFormElement>('form[data-inquiry-form]');
   if (form && (context.form || goal === 'pd_contact_click')) {
     const { entry, trade, itemCount, teaCodes } = form.dataset;
+    Object.assign(params, buyerNeedParameters(form.dataset.buyerNeed));
     // The first input can be the intent itself, before the change handler updates dataset.
     const intent = form.querySelector<HTMLSelectElement>('select[name="intent"]')?.value ?? form.dataset.intent;
     if (teaCodes) Object.assign(params, teaSelectionParameters(teaCodes.split('.')));
     if (entry && ['header','product','sticky','catalog','article','content','footer','service','direct'].includes(entry)) params.entry = entry;
     if (intent && ['sample','both','quote'].includes(intent)) params.intent = intent;
-    if (trade && ['wholesale','private-label'].includes(trade)) params.trade = trade;
+    if (trade && ['wholesale','private-label','personal'].includes(trade)) params.trade = trade;
     if (itemCount && /^(0|[1-9]\d?)$/.test(itemCount) && Number(itemCount) <= measuredProductSlugs.size) params.items = itemCount;
   }
   if (location.pathname === '/' && context.teaLink) Object.assign(params, teaLinkParameters(context.teaLink));

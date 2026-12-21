@@ -727,11 +727,13 @@ try {
       (event[2] === 'pd_form_error' && ['server','response','network','timeout'].includes(event[3].error_type));
     const permittedKeys = [...sharedGoalKeys, ...(specificGoalKeys[event[2]] || []), ...(receiptEligible ? ['request_ref'] : []), ...(['pd_inquiry_success','pd_sample_success'].includes(event[2]) ? ['delivery_state'] : [])];
     if (['pd_inquiry_success','pd_sample_success'].includes(event[2])) assert.ok(['accepted','delivered'].includes(event[3].delivery_state));
+    if (['pd_inquiry_click','pd_inquiry_start','pd_contact_click','pd_inquiry_success','pd_sample_success','pd_form_error','pd_sample_select'].includes(event[2])) permittedKeys.push('buyer_need');
+    if(event[3].buyer_need !== undefined) assert.ok(['price-list','by-taste','repeat-order','mixed-order','loose-puerh','gaba-tea','teaware','packaging','fangcun','private-label'].includes(event[3].buyer_need));
     assert.ok(Object.keys(event[3]).every(k => permittedKeys.includes(k)), 'Only allowlisted non-personal context');
     if (event[3].request_ref !== undefined) assert.match(event[3].request_ref, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, 'Only a request-scoped UUIDv4 may join transport receipts');
     if (event[3].traffic_type !== undefined) assert.equal(event[3].traffic_type, 'qa', 'No inferred visitor-identity labels');
     if (event[3].entry !== undefined) assert.ok(['header','product','sticky','catalog','article','content','footer','service','direct'].includes(event[3].entry));
-    if (event[3].trade !== undefined) assert.ok(['wholesale','private-label'].includes(event[3].trade));
+    if (event[3].trade !== undefined) assert.ok(['wholesale','private-label','personal'].includes(event[3].trade));
     if (event[3].intent !== undefined) assert.ok(['quote','sample','both'].includes(event[3].intent));
     if (event[3].items !== undefined) assert.ok(/^\d+$/.test(event[3].items) && Number(event[3].items) <= sourceProducts.length);
     if (event[3].material !== undefined) assert.ok(['catalog_pdf','telegram','vk','vk_channel'].includes(event[3].material));

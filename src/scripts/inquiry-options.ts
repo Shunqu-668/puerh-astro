@@ -1,4 +1,4 @@
-import { readQuote, saveQuote, uniqueProducts, inquiryConfig, publicDraft } from './quote-data';
+import { quoteIntents, personalIntents, readQuote, saveQuote, uniqueProducts, inquiryConfig, publicDraft } from './quote-data';
 import { teaSearchMatcher } from './tea-search';
 import { parseTeaSelection, teaSelectionLabel } from './tea-selection';
 import { importPrivateLabelBrief } from './private-label-handoff';
@@ -39,21 +39,32 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
   const note = form.querySelector<HTMLElement>('[data-paid-note]')!;
   const originalNote = note.textContent;
   const hints: Record<string, string> = {
-    teaware: 'Например, ищу белые фарфоровые гайвани на 120 мл. Для начала нужно 12 штук.',
+    'fangcun': 'Что собрать в Китае? Перечислите товары и укажите, что нужно отправить вместе.',
+    'packaging': 'Какой чай, сколько граммов в пачке? Нужен готовый пакет с наклейкой или печать на пакете?',
+    'price-list': 'Например, нужен прайс на рассыпной шу и улуны для продажи на развес.',
+    'by-taste': 'Какой вкус хочется сохранить? Что не нравится даже в небольшом количестве?',
+    'repeat-order': 'Название или номер образца. Что важно сохранить, если партия уже сменилась?',
+    'mixed-order': 'Перечислите чаи. Если у вас есть свой перевозчик в Китае, укажите город склада.',
+    teaware: 'Например, нужен типот с магнитным сливом и стеклянной колбой. Какие детали соприкасаются с чаем?',
     'loose-puerh': 'Например, ищу рассыпной шу для продажи на развес. Хочу сравнить два варианта по цене за кг.',
     'private-label': 'Например, нужен чай в пачках по 50 г с нашей этикеткой. Какой тираж можно сделать?',
     'delivery-plan': 'Какой чай и сколько отправить? Когда хотите получить заказ?',
     'documents': 'Какие документы запрашивает ваш импортёр и для какой страны?',
-    'gaba-tea': 'Например, хочу сравнить ГАБА разной обжарки. Какие образцы можно взять?',
+    'gaba-tea': 'Например, хочу попробовать «Рубин» и «Сапфир». Какая обжарка у каждого из них?',
   };
-  if (topic && Object.hasOwn(hints, config.topic)) message.placeholder = hints[config.topic];
-  if (teaCodes.length) message.placeholder = 'Укажите примерный объём по каждому чаю или опишите, какой вкус вы ищете.';
 
   function refresh() {
     const names = isSample ? sampleChoices() : picked.map(label);
     form.dataset.itemCount = String(names.length);
     form.dataset.intent = intent.value;
     form.dataset.trade = trade.value;
+    const personal = trade.value === 'personal';
+    const labels = personal ? personalIntents : quoteIntents;
+    for (const option of Array.from(intent.options)) option.textContent = labels[option.value as keyof typeof labels];
+    message.placeholder = personal
+      ? 'Напишите название чая, желаемый вес и город доставки.'
+      : topic && Object.hasOwn(hints, config.topic) ? hints[config.topic]
+      : teaCodes.length ? 'Укажите примерный объём по каждому чаю или опишите, какой вкус вы ищете.' : originalHint;
     note.hidden = intent.value === 'quote';
     note.textContent = topic && config.topic === 'teaware'
       ? 'Сначала уточним, можно ли заказать одну штуку на пробу и сколько будет стоить пересылка.'
@@ -68,6 +79,7 @@ export function setupOptions(form: HTMLFormElement, sampleChoices: () => string[
       field('product_requested').value = name;
       field('product_sku').value = first || '';
       field('inquiry_topic').value = topic;
+      form.dataset.buyerNeed = topic && !hasTea ? config.topic : '';
       form.querySelector('#selected-product')!.classList.toggle('hidden', !heading || (!hasTea && picked.length > 1));
       form.querySelector('#selected-product-name')!.textContent = heading;
       form.querySelector('#clear-product')!.setAttribute('aria-label', 'Убрать: ' + heading);

@@ -36,13 +36,24 @@ const links: Record<keyof typeof teaTypes, string> = {
     ))}
   </nav>
   <div class="sl-terms" id="sl-source" tabindex="-1">
-    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10M7 5.2l9 4v4"/></svg><span>Для готового чая нет фиксированного минимума заказа.</span></div>
-    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18c0 5-3.5 9-9 9s-9-4-9-9ZM8.5 21h7M9 3c-2 2 2 2 0 4m6-4c-2 2 2 2 0 4"/></svg><span>Можно заказать небольшие платные образцы.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10M7 5.2l9 4v4"/></svg><span>Объём первой закупки можно обсудить.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18c0 5-3.5 9-9 9s-9-4-9-9ZM8.5 21h7M9 3c-2 2 2 2 0 4m6-4c-2 2 2 2 0 4"/></svg><span>Вес и цену пробы укажем для каждого чая.</span></div>
   </div>
+  <nav class="sl-needs" aria-label="Запросы для магазина">
+    <a data-tea-action="form" data-tea-intent="both" data-buyer-need="price-list" href="/contact/?topic=price-list&amp;intent=both&amp;entry=content#inquiry-form">
+      <strong>Получить прайс</strong><span>Цена за кг и за пробу</span>
+    </a>
+    <a data-tea-action="form" data-tea-intent="both" data-buyer-need="by-taste" href="/contact/?topic=by-taste&amp;intent=both&amp;entry=content#inquiry-form">
+      <strong>Подобрать по вкусу</strong><span>Достаточно пары слов о чае</span>
+    </a>
+    <a data-tea-action="form" data-tea-intent="quote" data-buyer-need="repeat-order" href="/contact/?topic=repeat-order&amp;intent=quote&amp;entry=content#inquiry-form">
+      <strong>Заказать повторно</strong><span>Проверим партию и сроки</span>
+    </a>
+  </nav>
   <div class="sl-source">
     <div>
       <h2>Есть фото или список чаёв?</h2>
-      <p>Отправьте фото упаковки или список в чат. На рынке Фанцунь в Гуанчжоу подберём чай для вашего магазина и рассчитаем цену по каждой позиции.</p>
+      <p>Пришлите фото упаковки или список в чат. Подберём варианты на рынке Фанцунь в Гуанчжоу и укажем цену каждого чая. Количество можно уточнить позже.</p>
     </div>
     <div class="sl-chat"><ContactChannels mode="sourcing" /></div>
   </div>

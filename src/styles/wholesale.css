@@ -266,3 +266,14 @@ html:has(.sl-picker[open]){overflow:hidden}
 .sl-chat .contact-options .option { min-height:50px; gap:9px; }
 .sl-chat .contact-options .option::after { content:"↗"; margin-left:auto; color:#b7b3ab; font-size:16px; }
 @media(max-width:359px){ .sl-chat .contact-options .option::after{display:none} }
+
+.sl-needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--edge);padding-block:22px}
+.sl-needs a{position:relative;padding:7px 44px 7px clamp(15px,2vw,30px);display:grid;align-content:start;gap:5px;min-width:0;color:#faf6ef;line-height:1.35}
+.sl-needs a:first-child{padding-left:0}
+.sl-needs a+a{border-left:1px solid var(--edge)}
+.sl-needs strong{font-size:clamp(17px,1.44vw,21px);font-weight:550}
+.sl-needs span{font-size:clamp(14px,1.08vw,16px);color:#c8c4bd}
+.sl-needs a:after{position:absolute;content:'→';color:var(--sun);top:4px;right:16px;font-size:22px}
+.sl-needs a:last-child:after{right:0}
+.sl-needs a:is(:hover,:focus-visible) strong{color:var(--sun)}
+@media(max-width:800px){.sl-needs{grid-template-columns:1fr;padding:0}.sl-needs a{padding:14px 30px 14px 0;gap:2px}.sl-needs a:after{top:calc(50% - 15px);right:0}.sl-needs a+a{border-left:0;border-top:1px solid var(--edge)}}
