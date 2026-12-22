@@ -104,7 +104,7 @@ export const pageModifiedAt = {
   "/private-label/": "2026-12-21",
   "/catalog/other-tea/": "2026-12-21",
   "/blog/rezerv-puera-dlya-neskolkih-postavok/": "2026-12-14",
-  "/blog/povtornaya-zakupka-shu-puera/": "2026-12-14",
+  "/blog/povtornaya-zakupka-shu-puera/": "2026-12-22",
   "/": "2026-12-21",
   "/catalog/loose-puerh/": "2026-12-21",
   "/blog/rassypnoy-puer-zayavka-postavshchiku/": "2026-12-16",
