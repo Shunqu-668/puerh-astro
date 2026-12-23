@@ -43,7 +43,7 @@ export const pageModifiedAt = {
   "/blog/rashod-listovogo-chaya-za-smenu/": "2026-12-02",
   "/blog/chay-pod-svoey-markoy-etiketka-ili-pechat/": "2026-12-11",
   "/blog/pervyy-shu-puer-dlya-chaynogo-magazina/": "2026-12-14",
-  "/blog/kak-vybrat-obraztsy-kitayskogo-chaya/": "2026-12-14",
+  "/blog/kak-vybrat-obraztsy-kitayskogo-chaya/": "2026-12-23",
   "/blog/kitayskiy-chay-dlya-magazina/": "2026-12-14",
   "/privacy/": "2026-12-19",
   "/blog/chay-na-razves-ili-v-pachkah/": "2026-12-14",
