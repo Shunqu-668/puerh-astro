@@ -96,7 +96,7 @@ export const pageModifiedAt = {
   "/blog/podbor-puera-po-foto-upakovki/": "2026-12-14",
   "/blog/dannye-dlya-kartochki-puera/": "2026-12-14",
   "/blog/khranenie-puera-usloviya-vyderzhki/": "2026-11-16",
-  "/blog/ot-obraztsa-k-partii-puera/": "2026-12-14",
+  "/blog/ot-obraztsa-k-partii-puera/": "2026-12-24",
   "/blog/kak-vybrat-postavshika-puera-v-kitae/": "2026-11-16",
   "/blog/zakaz-puera-neskolko-pozitsiy/": "2026-12-14",
   "/contact/": "2026-12-21",
