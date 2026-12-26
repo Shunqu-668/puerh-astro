@@ -1,6 +1,7 @@
 // Dates of substantive visible product/data changes, not the build date.
 // Leave unchanged URLs alone; update only after reviewing a real content change.
 export const pageModifiedAt = {
+  "/blog/gaba-sapfir-rubin-obzharka/": "2026-12-26",
   "/blog/gaba-rubin-tri-kategorii-dlya-magazina/": "2026-12-25",
   "/blog/smola-shu-i-shen-puera-kak-proverit-sostav/": "2026-12-20",
   "/catalog/product/2023-ripe-puerh-brick-jinzhenbailian-xinwen/": "2026-12-14",
